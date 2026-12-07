@@ -16,7 +16,8 @@ for (const prefix of ["", "/en"]) {
       await page.setViewportSize({ width, height: 900 })
       await page.goto(`${prefix}/`)
       const guides = page.getByRole("region", { name: prefix ? "Read by problem" : "문제별로 읽기", exact: true })
-      await expect(guides.getByRole("link")).toHaveCount(12)
+      await expect(guides.getByRole("link")).toHaveCount(13)
+      await expect(guides.getByRole("link", { name: /LGTM/ })).toHaveAttribute("href", `${prefix}/posts/lgtm-stack-observability/`)
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
       await guides.screenshot({ path: testInfo.outputPath(`reading-guides-${width}.png`) })
     }
