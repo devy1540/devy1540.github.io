@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.32.5](https://github.com/devy1540/devy1540.github.io/compare/v1.32.4...v1.32.5) (2026-12-07)
+
+
+### 버그 수정
+
+* **seo:** 영문 글 수정일 정정과 의존성 보안 패치 ([#254](https://github.com/devy1540/devy1540.github.io/issues/254)) ([d875fb6](https://github.com/devy1540/devy1540.github.io/commit/d875fb6185d3722b532816340e037e7a1d882129))
+
 ## [1.32.4](https://github.com/devy1540/devy1540.github.io/compare/v1.32.3...v1.32.4) (2026-11-03)
 
 
