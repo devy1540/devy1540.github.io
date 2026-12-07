@@ -27,6 +27,12 @@ export const READING_GUIDES: ReadingGuide[] = [
     slugs: ["ecs-to-eks-migration", "gitops-argocd-n8n-deployment"],
   },
   {
+    id: "observability",
+    title: { ko: "Datadog에서 Grafana LGTM으로 어떻게 옮겼나?", en: "How did we move from Datadog to Grafana LGTM?" },
+    description: { ko: "OpenTelemetry Collector로 로그·메트릭·트레이스를 수집하고 요청 하나를 추적하는 과정.", en: "How we collect logs, metrics, and traces with the OpenTelemetry Collector and follow a single request." },
+    slugs: ["lgtm-stack-observability"],
+  },
+  {
     id: "runtime",
     title: { ko: "Java 업그레이드와 동시성", en: "Java upgrades and concurrency" },
     description: { ko: "JDK·Spring Boot 호환성 문제와 동기·가상 스레드·코루틴의 비교.", en: "JDK and Spring Boot compatibility, followed by synchronous, virtual-thread, and coroutine comparisons." },

@@ -79,7 +79,8 @@ test("localized home reading guides link directly to published articles in initi
     const section = html.match(/<section aria-labelledby="reading-guides-heading"[^>]*>([\s\S]*?)<\/section>/)?.[1]
     assert.ok(section, `missing reading guides: ${prefix}`)
     const links = [...section.matchAll(/href="([^"]+)"/g)].map(match => match[1])
-    assert.equal(links.length, 12)
+    assert.equal(links.length, 13)
+    assert.ok(links.includes(`${prefix}/posts/lgtm-stack-observability/`))
     assert.equal(new Set(links).size, links.length)
     for (const href of links) {
       assert.ok(href.startsWith(`${prefix}/posts/`), href)
