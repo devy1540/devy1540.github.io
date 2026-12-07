@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.0](https://github.com/devy1540/devy1540.github.io/compare/v1.32.5...v1.33.0) (2026-12-07)
+
+
+### 새로운 기능
+
+* **home:** 문제별 읽기 안내에 LGTM 전환 사례 추가 ([#256](https://github.com/devy1540/devy1540.github.io/issues/256)) ([f3ca30a](https://github.com/devy1540/devy1540.github.io/commit/f3ca30a0b2c175d89b90bdacb0b6e6c3633f5324))
+
 ## [1.32.5](https://github.com/devy1540/devy1540.github.io/compare/v1.32.4...v1.32.5) (2026-12-07)
 
 
