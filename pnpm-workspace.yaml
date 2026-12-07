@@ -3,4 +3,6 @@
 enableGlobalVirtualStore: false
 overrides:
   'uuid@11.1.0': 11.1.1
-  'mermaid>dompurify': 3.4.17
+  'mermaid>dompurify': 3.5.1
+  'mermaid>katex': 0.18.10
+  '@tailwindcss/typography>postcss-selector-parser': 6.1.6
