@@ -74,7 +74,7 @@ export function resolveSeo(options: SeoOptions, language: Language) {
   }
   return {
     title, meta, url,
-    alternates: languageAlternates(options.alternateUrls),
+    alternates: options.noindex ? [] : languageAlternates(options.alternateUrls),
     feedUrl: `${SITE.url}${language === "en" ? "/en" : ""}/rss.xml`,
   }
 }

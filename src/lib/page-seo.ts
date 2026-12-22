@@ -5,6 +5,8 @@ import type { SeoOptions } from "./seo"
 export const STATIC_PAGE_PATHS = ["/", "/posts/", "/tags/", "/series/", "/search/", "/analytics/", "/about/", "/privacy/"] as const
 export type StaticPagePath = typeof STATIC_PAGE_PATHS[number]
 
+const NOINDEX_STATIC_PATHS = new Set<StaticPagePath>(["/search/", "/analytics/", "/privacy/"])
+
 export function staticPageSeo(path: StaticPagePath, language: Language) {
   const t = language === "ko" ? ko : en
   const pages: Record<StaticPagePath, { title: string; description: string; ogTitle?: string }> = {
@@ -17,12 +19,13 @@ export function staticPageSeo(path: StaticPagePath, language: Language) {
     "/about/": { title: t.common.about, description: t.about.description },
     "/privacy/": { title: t.common.privacy, description: language === "en" ? "Privacy policy for dev.devy.dev." : "dev.devy.dev의 개인정보처리방침입니다." },
   }
-  const canonicalPath = path === "/search/" ? "/posts/" : path
+  const noindex = NOINDEX_STATIC_PATHS.has(path)
+  const localizedUrl = localizePath(path, language)
   return {
     ...pages[path],
-    url: localizePath(path, language),
-    noindex: path === "/search/",
-    canonicalPath: localizePath(canonicalPath, language),
-    alternateUrls: { ko: localizePath(canonicalPath, "ko"), en: localizePath(canonicalPath, "en") },
+    url: localizedUrl,
+    noindex,
+    canonicalPath: localizedUrl,
+    alternateUrls: noindex ? undefined : { ko: localizePath(path, "ko"), en: localizePath(path, "en") },
   } satisfies SeoOptions
 }

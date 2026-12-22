@@ -109,8 +109,7 @@ export function projectStructuredData(project: ProjectDetail, language: Language
     mainEntity: {
       "@type": "CreativeWork",
       name: project.name,
-      description: project.tasks.map((task) => task.content).join(" "),
-      dateCreated: project.period,
+      description: project.tasks.map((task) => task.content.replace(/\*\*([^*]+)\*\*/g, "$1")).join(" "),
     },
   }
 }
