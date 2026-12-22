@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.33.1](https://github.com/devy1540/devy1540.github.io/compare/v1.33.0...v1.33.1) (2026-12-22)
+
+
+### 버그 수정
+
+* **seo:** 사이트맵 슬림화 및 noindex 메타 신호 충돌 해소 ([#258](https://github.com/devy1540/devy1540.github.io/issues/258)) ([43a9e7b](https://github.com/devy1540/devy1540.github.io/commit/43a9e7b3fe8def1895146bf7af99a7063f5bccd3))
+
 ## [1.33.0](https://github.com/devy1540/devy1540.github.io/compare/v1.32.5...v1.33.0) (2026-12-07)
 
 
