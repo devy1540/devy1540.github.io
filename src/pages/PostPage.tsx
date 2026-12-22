@@ -116,8 +116,6 @@ export function PostPage() {
       title: fallbackPost ? t.post.translationUnavailableTitle : undefined,
       description: fallbackPost ? t.post.translationUnavailableDescription : undefined,
       url: slug ? postPath(slug, language) : undefined,
-      canonicalPath: fallbackPost && slug ? postPath(slug, "ko") : undefined,
-      alternateUrls: slug ? Object.fromEntries(availableLanguages.map(availableLanguage => [availableLanguage, postPath(slug, availableLanguage)])) : undefined,
     }),
     noindex: !post || isDraft || isScheduled,
   })

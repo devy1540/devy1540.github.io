@@ -40,8 +40,7 @@ for (const path of paths) {
       return { initial: snapshot(initial), hydrated: snapshot(document) }
     }, raw)
     expect(metadata.hydrated).toEqual(metadata.initial)
-    const canonicalPath = /\/en\/posts\/(aws-to-gcp-migration|odin-ax-transformation)\//.test(path) ? path.slice(3) : path
-    expect(metadata.hydrated.canonical).toEqual([`${origin}${canonicalPath}`])
+    expect(metadata.hydrated.canonical).toEqual([`${origin}${path}`])
     expect(errors).toEqual([])
   })
 }

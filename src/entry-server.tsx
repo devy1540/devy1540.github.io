@@ -47,10 +47,7 @@ function localizedProjectRoutes(language: Language, projects: ProjectDetail[]): 
       language,
       title: project.name,
       description,
-      alternates: {
-        ko: localizePath(`/about/projects/${project.slug}`, "ko"),
-        en: localizePath(`/about/projects/${project.slug}`, "en"),
-      },
+      noindex: true,
     }
   })
 }
@@ -101,8 +98,6 @@ export function getPrerenderRoutes(): PrerenderRoute[] {
       title: en.post.translationUnavailableTitle,
       description: en.post.translationUnavailableDescription,
       noindex: true,
-      canonicalPath: postPath(post.slug, "ko"),
-      alternates: { ko: postPath(post.slug, "ko") },
     })),
   ]
   return routes.map(route => ({

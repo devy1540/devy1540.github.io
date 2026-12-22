@@ -436,7 +436,7 @@ export const ko: Translations = {
     noSeriesData: "시리즈 데이터 없음",
   },
   about: {
-    description: "Applied AI Engineer · Product & Backend Engineer",
+    description: "Applied AI · Product & Backend 엔지니어 Devy의 소개, 경력, 프로젝트 기록.",
     introduction: "자기소개",
     aiNativeDevelopment: "개발·운영 방식",
     skills: "기술 스택",

@@ -6,3 +6,4 @@ overrides:
   'mermaid>dompurify': 3.5.1
   'mermaid>katex': 0.18.10
   '@tailwindcss/typography>postcss-selector-parser': 6.1.6
+  'hast-util-raw>parse5': '>=8.1.1'

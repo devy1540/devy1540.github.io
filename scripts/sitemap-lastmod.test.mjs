@@ -100,9 +100,10 @@ test("published posts use explicit updated as sitemap lastmod", () => {
 
 test("static pages only publish explicitly recorded significant modification dates", () => {
   const entries = new Map(parseSitemapEntries().map((entry) => [entry.loc, entry]))
-  const staticPaths = ["/", "/posts/", "/tags/", "/series/", "/analytics/", "/about/", "/privacy/"]
+  const indexedStaticPaths = ["/", "/posts/", "/tags/", "/series/", "/about/"]
+  const excludedStaticPaths = ["/search/", "/analytics/", "/privacy/"]
 
-  for (const staticPath of staticPaths) {
+  for (const staticPath of indexedStaticPaths) {
     for (const languagePrefix of ["", "/en"]) {
       const localizedPath = languagePrefix && staticPath === "/" ? "/en/" : `${languagePrefix}${staticPath}`
       const url = `${baseUrl}${localizedPath}`
@@ -111,9 +112,21 @@ test("static pages only publish explicitly recorded significant modification dat
       assert.equal(entries.get(url).lastmod, expected, `wrong lastmod for ${url}`)
     }
   }
+
+  for (const staticPath of excludedStaticPaths) {
+    for (const languagePrefix of ["", "/en"]) {
+      const localizedPath = `${languagePrefix}${staticPath}`
+      const url = `${baseUrl}${localizedPath}`
+      assert.equal(entries.has(url), false, `noindex static page must stay out of sitemap: ${url}`)
+      const html = fs.readFileSync(path.join(rootDir, "dist", localizedPath.replace(/^\//, ""), "index.html"), "utf8")
+      assert.match(html, /<meta name="robots" content="noindex, nofollow"/, `missing noindex on ${url}`)
+      assert.match(html, new RegExp(`<link rel="canonical" href="${url}"`), `noindex page should self-canonicalize: ${url}`)
+      assert.doesNotMatch(html, /hreflang="/, `noindex page should not emit hreflang: ${url}`)
+    }
+  }
 })
 
-test("all localized project pages are linked and included in sitemap with reciprocal alternates", () => {
+test("all localized project pages are linked from About but excluded from sitemap as noindex", () => {
   const entries = new Map(parseSitemapEntries().map((entry) => [entry.loc, entry]))
   const koSlugs = readPrerenderedProjectSlugs("ko")
   const enSlugs = readPrerenderedProjectSlugs("en")
@@ -122,19 +135,8 @@ test("all localized project pages are linked and included in sitemap with recipr
   assert.deepEqual(enSlugs, koSlugs, "Korean and English project routes differ")
 
   for (const slug of koSlugs) {
-    const koUrl = projectUrl(slug, "ko")
-    const enUrl = projectUrl(slug, "en")
-    const expectedAlternates = [
-      { hreflang: "ko-KR", href: koUrl },
-      { hreflang: "en", href: enUrl },
-      { hreflang: "x-default", href: koUrl },
-    ]
-
-    for (const url of [koUrl, enUrl]) {
-      const entry = entries.get(url)
-      assert.ok(entry, `missing sitemap entry for ${url}`)
-      assert.equal(entry.lastmod, undefined, `unexpected lastmod for ${url}`)
-      assert.deepEqual(entry.alternates, expectedAlternates, `wrong alternates for ${url}`)
+    for (const url of [projectUrl(slug, "ko"), projectUrl(slug, "en")]) {
+      assert.equal(entries.has(url), false, `project detail page should stay out of sitemap: ${url}`)
     }
   }
 
@@ -150,7 +152,7 @@ test("all localized project pages are linked and included in sitemap with recipr
   }
 })
 
-test("localized project HTML has matching language, title, canonical, and alternates", () => {
+test("localized project HTML has matching language, title, self-canonical, and noindex", () => {
   for (const language of ["ko", "en"]) {
     for (const slug of readPrerenderedProjectSlugs(language)) {
       const html = readPrerenderedProjectHtml(slug, language)
@@ -161,11 +163,9 @@ test("localized project HTML has matching language, title, canonical, and altern
       assert.match(html, new RegExp(`<html lang="${language}"`), `wrong HTML language for ${url}`)
       assert.ok(heading, `missing project heading for ${url}`)
       assert.equal(title, `${heading} | Devy Archive`, `title and rendered project name differ for ${url}`)
-      assert.match(html, /<meta name="robots" content="index, follow"/, `project is not indexable: ${url}`)
+      assert.match(html, /<meta name="robots" content="noindex, nofollow"/, `project should be noindex: ${url}`)
       assert.match(html, new RegExp(`<link rel="canonical" href="${url}"`), `wrong canonical for ${url}`)
-      assert.match(html, /hreflang="ko-KR"/, `missing Korean alternate for ${url}`)
-      assert.match(html, /hreflang="en"/, `missing English alternate for ${url}`)
-      assert.match(html, /hreflang="x-default"/, `missing x-default alternate for ${url}`)
+      assert.doesNotMatch(html, /hreflang="/, `noindex project should not emit hreflang: ${url}`)
     }
   }
 })

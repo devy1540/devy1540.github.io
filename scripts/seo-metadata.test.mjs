@@ -22,6 +22,7 @@ test("only explicit translations and indexable article dates are emitted", () =>
   assert.deepEqual(seo.alternates.map(alt => alt.hreflang), ["ko-KR", "x-default"])
   assert.equal(seo.meta.filter(tag => tag.name.startsWith("article:")).length, 2)
   assert.equal(resolveSeo({ ...options, noindex: true }, "ko").meta.filter(tag => tag.name.startsWith("article:")).length, 0)
+  assert.deepEqual(resolveSeo({ ...options, noindex: true }, "ko").alternates, [])
   assert.equal(resolveSeo({ ...options, type: "website" }, "en").meta.filter(tag => tag.name.startsWith("article:")).length, 0)
   assert.equal(resolveSeo({}, "en").feedUrl, "https://dev.devy.dev/en/rss.xml")
 })

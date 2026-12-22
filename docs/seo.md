@@ -12,7 +12,7 @@ React/Vite와 hydrated SSG 구조를 유지한다. Jekyll SEO Tag의 사이트 �
 - `scripts/prerender.mjs`: 공통 규칙으로 초기 HTML을 만들고 동일한 경로 목록에서 사이트맵과 언어별 RSS를 생성한다. Vite 설정에서 별도로 Markdown을 파싱하지 않는다.
 - `src/lib/structured-data.ts`: 공통 사이트 설정을 사용해 글·블로그·프로젝트의 구조화 데이터를 생성한다.
 
-사이트맵에는 noindex 경로를 넣지 않는다. 초안·예약 글·미번역 안내는 발행 목록에서 제외하며, hreflang에는 실제로 발행된 언어만 연결한다. canonical은 후행 슬래시를 통일하고 fragment를 제거한다. 기존 필터 쿼리의 noindex 정책은 유지한다.
+사이트맵에는 noindex 경로를 넣지 않는다. 초안·예약 글·미번역 안내와 검색 유입 목적이 없는 보조 페이지(`/search/`, `/analytics/`, `/privacy/`, `/about/projects/*`)는 `noindex`로 제외하며, `noindex` 페이지는 자기참조 canonical만 유지하고 `hreflang`을 출력하지 않는다. 발행 페이지의 `hreflang`에는 실제로 발행된 언어만 연결한다. canonical은 후행 슬래시를 통일하고 fragment를 제거한다. 기존 필터 쿼리의 noindex 정책은 유지한다.
 
 RSS에는 게시글만 넣는다. 게시글의 최초 발행일과 실제 수정일은 보존한다. 고정 페이지의 수정일은 `src/data/page-updates.ts`에 명시하며 빌드 시간으로 갱신하지 않는다. 기존 시리즈·태그·홈의 읽기 가이드와 관련 글 탐색을 유지한다.
 
