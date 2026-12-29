@@ -141,7 +141,7 @@ export const EN_CASES: CaseStudy[] = [
           {
             kind: "result",
             points: [{ title: "No improvement on validation lessons, so the existing version stayed", toc: "Release decision", blocks: [
-              { type: "table", head: ["Pass rate", "Live version", "First revision", "Final revision"], rows: [["Tuning lessons", "40%", "**60%**", "40%"], ["Validation lessons", "**70%**", "70%", "60%"]] },
+              { type: "table", mobile: "compact", head: ["Pass rate", "Live version", "First revision", "Final revision"], rows: [["Tuning lessons", "40%", "**60%**", "40%"], ["Validation lessons", "**70%**", "70%", "60%"]] },
               { type: "text", text: "The first revision improved only on the lessons used for tuning. The final revision dropped expressions the tutor had corrected and sometimes changed the meaning of Japanese examples, so **neither revision was released.**" },
             ] }],
           },
@@ -196,7 +196,7 @@ export const EN_CASES: CaseStudy[] = [
             ] }] },
             { title: "Changed the rules instead of the model", toc: "Three failure cases", blocks: [
               { type: "text", text: "Changing the model and reasoning effort still failed on the same three inquiries, so I traced the cause of each step in **Langfuse execution records**." },
-              { type: "table", head: ["Inquiry", "Cause found in the records", "Changed rule"], rows: [
+              { type: "table", head: ["Inquiry", "Cause found in the records", "Changed rule"], mobileLabels: ["Cause", "New rule"], rows: [
                 ["Coupon and extension benefits", "Could not find the conditions and handed over at once", "Check eligibility and conditions separately"],
                 ["Extension days on transfer", "Read “period” as the event schedule", "Check “how many days” first"],
                 ["Review video cashback", "Could not find the promotion and asked again", "Explain the payout by number of videos"],
@@ -409,7 +409,7 @@ export const EN_CASES: CaseStudy[] = [
           ] },
           { title: "Compared quality on the same audio, then checked real lessons", toc: "Accuracy checks", blocks: [
             { type: "flow", rows: [{ steps: [s("Same read-aloud audio", "20 clips per language"), { label: "Transcribe in both", parallel: ["Old GPU server", "Mac Studio"] }, s("Compare with reference", "error rate"), s("Real lesson recordings", "check subtitle format", "strong")] }] },
-            { type: "table", head: ["Metric", "Old GPU server", "Mac Studio", "Difference"], rows: [["English word error rate", "about 3.4%", "about 3.1%", "**about 0.3%p lower**"], ["Japanese character error rate", "about 4.2%", "about 4.5%", "**about 0.3%p higher**"]] },
+            { type: "table", mobile: "compact", head: ["Metric", "Old GPU server", "Mac Studio", "Difference"], rows: [["English word error rate", "about 3.4%", "about 3.1%", "**about 0.3%p lower**"], ["Japanese character error rate", "about 4.2%", "about 4.5%", "**about 0.3%p higher**"]] },
             { type: "note", text: "Measured on FLEURS read-aloud audio." },
           ] },
         ] },
@@ -496,7 +496,7 @@ export const EN_CASES: CaseStudy[] = [
     intro: ["After moving from AWS to GCP, I merged GKE node groups that had been split by service. I moved internal pages first and core services last, then removed the empty groups."],
     parts: [{ sections: [
       { kind: "problem", points: [{ title: "Split node groups left spare capacity in each one", toc: "Unused capacity", blocks: [
-        { type: "table", head: ["Node group", "Machine type", "Nodes"], rows: [["Backend", "n2-highmem-2", "2"], ["Frontend", "e2-standard-2", "2"], ["Notifications", "n2d-highmem-2", "2"], ["Legacy PHP", "e2-small", "3"]] },
+        { type: "table", mobile: "compact", head: ["Node group", "Machine type", "Nodes"], rows: [["Backend", "n2-highmem-2", "2"], ["Frontend", "e2-standard-2", "2"], ["Notifications", "n2d-highmem-2", "2"], ["Legacy PHP", "e2-small", "3"]] },
         { type: "text", text: "Even at its busiest, the notification group used only about 13% of its memory, but no other service could use the rest." },
       ] }] },
       { kind: "decision", points: [{ title: "Share nodes, but keep services running if one stops", toc: "Availability", blocks: [{ type: "table", rows: [["How many nodes?", "Run at least 4 and scale automatically up to 8 as usage grows"], ["If one node stops", "Place replicas of the same service on different nodes"]] }] }] },

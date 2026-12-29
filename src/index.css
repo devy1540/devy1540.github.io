@@ -519,6 +519,65 @@ html.theme-transition *::after {
 .post-toc-list[data-open="true"] { display: block; }
 :is(.prose, .study-body) :is(h2, h3) { scroll-margin-top: 7rem; }
 .prose table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* Keep values aligned for comparison. Longer rows read as individual records. */
+@container study (width < 30rem) {
+  [data-study-table="compact"] { padding: 4px clamp(7px, 2.6cqi, 10px); }
+  [data-study-table="compact"] table { font-variant-numeric: tabular-nums; }
+  [data-study-table="compact"] tr > * {
+    padding: 10px 1px;
+    vertical-align: middle;
+    text-align: center;
+    line-height: 1.45;
+  }
+  [data-study-table="compact"] tr > :first-child { text-align: left; }
+  [data-study-table="compact"] tbody th { min-width: 0; width: 32%; font-size: 13px; }
+  [data-study-table="compact"] tbody tr > * { padding-block: 12px; }
+  [data-study-table="stacked"] { padding: 0 13px; }
+  [data-study-table="stacked"] thead { @apply sr-only; }
+  [data-study-table="stacked"] :is(table, tbody) { display: block; }
+  [data-study-table="stacked"] tr { display: grid; gap: 6px; padding-block: 14px; }
+  [data-study-table="stacked"] tbody th {
+    padding: 0;
+    width: auto;
+    font-size: 15px;
+    font-weight: 650;
+    line-height: 1.5;
+  }
+  [data-study-table="stacked"] td {
+    display: grid;
+    grid-template-columns: 26% minmax(0, 1fr);
+    align-items: baseline;
+    gap: 8px;
+    padding: 0;
+  }
+  [data-study-table="stacked"] td > [aria-hidden] { display: block; line-height: 1.5; }
+  [data-study-table="stacked"].short-labels td { grid-template-columns: 57px minmax(0, 1fr); }
+}
+
+@media (width < 768px) {
+  /* The article bounds the sticky button so it stops beside the footer title. */
+  main:has(.study-top) + .page-top { display: none; }
+  .study-reading { display: contents; }
+  .study-reading h2 {
+    margin-top: 30px;
+    border-top: 1px solid var(--border);
+    padding: 12px 48px 0 0;
+    font-size: 14px;
+    line-height: 44px;
+  }
+  .study-reading .study-top {
+    display: flex;
+    position: sticky;
+    bottom: 24px;
+    z-index: 20;
+    /* Center the 36px icon button on the 44px heading line. */
+    margin: -40px 4px 10px auto;
+  }
+  .study-reading .study-top::after { content: ""; position: absolute; inset: -5px; }
+  .study-reading a { min-height: 46px; padding-block: 9px; line-height: 1.55; }
+}
+
 @media (min-width: 768px) {
   .post-toc-layer { top: 0; }
   :is(.prose, .study-body) :is(h2, h3) { scroll-margin-top: 5rem; }
