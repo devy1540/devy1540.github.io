@@ -1,7 +1,7 @@
 ---
 title: "Payment System Redesign (2) - Removing SQS and Moving to Synchronous APIs"
 date: "2026-03-06"
-updated: "2026-10-13"
+updated: "2026-12-29"
 description: "SQS looked attractive as an event-driven architecture, but in the payment domain it added more complexity than value. This post covers how I removed SQS and stabilized payment processing with synchronous APIs and Portone webhooks."
 tags: ["java", "spring-boot", "payment", "portone", "refactoring"]
 series: "Payment System Redesign"
@@ -11,7 +11,7 @@ draft: false
 
 ## Recap of Part 1
 
-In [part 1](/posts/payment-system-migration-php-to-spring), I covered the migration from a legacy PHP payment system to a Java/Spring and SQS-based event-driven architecture. The migration succeeded in leaving PHP behind and preventing duplicate payments, but unexpected problems appeared in the SQS-based structure.
+In [part 1](/posts/payment-system-migration-php-to-spring), I covered the move from PHP to Java/Spring and SQS. We prevented concurrent processing of the same order, but a payment could still be recorded without the student receiving a pass.
 
 - Payment, ticket issuance, and notification were handled as separate SQS messages, making the whole flow hard to trace.
 - SQS publishing and DB transactions were separated, causing consistency problems.
@@ -47,7 +47,7 @@ Tracing one payment required jumping across multiple systems. **For the payment 
 
 ### Core Decision
 
-I removed SQS and changed the structure so that **Portone webhooks call the backend directly**.
+We removed SQS from the payment path so that **PortOne webhooks call the backend directly**. The diagram shows how we handled payments when we first switched to synchronous APIs.
 
 ```mermaid
 flowchart TB
@@ -57,10 +57,10 @@ flowchart TB
     D --> E["Verify payment through Portone V2 API"]
     E --> F["5-step validation"]
     F --> G["Run type-specific processor"]
-    G --> H["Create tickets, map subscription"]
-    G --> I["Schedule next payment"]
-    G --> J["Send notification"]
-    H & I & J --> K["Transaction commit"]
+    G --> H["Save the payment and pass"]
+    H --> K["Commit the database transaction"]
+    G --> I["Ask PortOne to schedule the next payment"]
+    G --> J["Request notification delivery"]
 
     A -->|"Polling, 1-second interval"| L["Backend Check API"]
     L -->|"Return payment status"| A
@@ -71,13 +71,15 @@ flowchart TB
 | | SQS-based, first version | Synchronous API, second version |
 |---|---|---|
 | **Entry point** | BFF -> SQS message | Portone webhook -> Backend API |
-| **Transaction** | Message-level, loose | Request-level, single transaction |
+| **Transaction** | Separate writes for payment and pass | One database transaction for payment and pass |
 | **Processing delay** | Queue delay exists | Immediate processing |
-| **Error handling** | Async retry | Transaction rollback |
+| **Error handling** | Retry the message | Handle database rollback and provider cancellation separately |
 | **Debugging** | Multi-system logs | One call stack |
 | **Payment type branching** | if-else chain | Strategy pattern |
 
-The biggest change is that **all payment processing completes inside one transaction**. Payment verification, ticket creation, subscription mapping, and notification all run within one HTTP request. If anything fails, everything rolls back.
+### What a database rollback can undo
+
+We stored the payment record and the pass in one database transaction. A rollback could still leave a card authorization or a scheduled payment with the provider.
 
 ## Webhook-Based Payment Flow
 
@@ -137,16 +139,20 @@ if (!allowedTypes.contains(request.getType())) {
 
 Portone sends webhooks whenever the payment state changes. Events like opening the payment window(`Transaction.Ready`) or partial cancellation(`Transaction.PartialCancelled`) do not need to be handled, so they are filtered out.
 
-After passing the filter, the backend acquires a Redis distributed lock and processes the payment synchronously.
+When we first switched to synchronous processing, the backend acquired a Redis lock after filtering the webhook. This example simplifies that initial implementation.
 
 ```java
-boolean lockAcquired = lockManager.acquireLock("payment", transactionId);
+if (!lockManager.acquireLock("payment", transactionId)) {
+    return;
+}
 try {
-    processPayment(contents);  // Process everything inside one transaction
+    processPayment(contents);
 } finally {
-    if (lockAcquired) lockManager.releaseLock("payment", transactionId);
+    lockManager.releaseLock("payment", transactionId);
 }
 ```
+
+We later checked the payment with PortOne before **briefly locking the order to update its status**. If a webhook arrived again after the pass had been issued, processing stopped there.
 
 ## Separating Payment Types with the Strategy Pattern
 
@@ -292,7 +298,9 @@ The first and second failures may be temporary card limit or network issues, so 
 
 ## Automatic Refund System
 
-One benefit of synchronous APIs is that **a refund can be triggered immediately when an error happens during payment processing**. In the SQS-based structure, failed message consumption only placed the message back into a retry queue. In the synchronous structure, one try-catch block can include refund handling.
+### Error handling when we first switched to synchronous APIs
+
+Initially, we excluded errors that required no refund and requested cancellation immediately for the remaining exceptions. The diagram and code below show that early approach.
 
 ```mermaid
 flowchart TB
@@ -336,7 +344,25 @@ catch (BaseException e) {
 
 `CANCELLED_PAYMENT` and `PAYMENT_NOT_PAID` mean the user cancelled the payment or the webhook arrived before payment completed. Since money was not captured, there is nothing to refund. `ALREADY_PROCESSING` means a duplicate webhook arrived for the same payment and another thread is already processing it, so it is skipped.
 
-All other exceptions, such as validation failure, ticket creation errors, and DB errors, trigger cancellation through the Portone V2 API. The failure is recorded with `REFUNDED` status, the operations team is notified through Slack, and the exception is rethrown to roll back the transaction. As a result, **no tickets or subscriptions remain for a refunded payment**.
+This approach requested cancellation even when a temporary database error prevented us from issuing a pass. For a payment that had already been authorized, retrying just the issuance could be enough.
+
+### Recovering a failed pass issuance
+
+We later chose the recovery path based on whether we could still issue the pass.
+
+```mermaid
+flowchart TB
+    A["Card authorized, pass issuance failed"] --> B{"Temporary database error?"}
+    B -->|"Yes"| C["Keep the authorization and retry only pass issuance"]
+    B -->|"Cannot issue the pass"| D["Request cancellation from PortOne"]
+    D -->|"No response"| E["Check the provider's cancellation records"]
+```
+
+### Cancelling the next scheduled payment
+
+If we saved recovery information with the purchase, rolling back the purchase would erase the information we needed to cancel the next payment. We saved it in a **separate transaction** before scheduling that payment.
+
+The records survive a rollback or a server interruption. A job checks outstanding records every ten seconds and retries failed cancellations. An operator checks any payment whose status remains unclear.
 
 ## Architecture Comparison
 
@@ -370,6 +396,8 @@ flowchart TB
 
 ### After: Synchronous API + Portone Webhook
 
+This diagram shows the initial synchronous design, with separate paths for receiving webhooks and checking the payment status from the client.
+
 ```mermaid
 flowchart TB
     subgraph client["Client"]
@@ -400,7 +428,8 @@ flowchart TB
 
 ### Quantitative Results
 
-- **Zero payment consistency errors**: the single transaction fully eliminated cases where payment succeeded but tickets were missing.
+**No order number appeared twice in the completed payment records for November 2026.**
+
 - **Shorter debugging time**: cross-checking five systems changed into tracing one call stack.
 - **Lower BFF load**: the BFF became lighter after losing the responsibility of publishing SQS messages.
 

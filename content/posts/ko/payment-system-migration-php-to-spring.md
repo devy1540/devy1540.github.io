@@ -1,7 +1,7 @@
 ---
 title: "결제 시스템 재설계 (1) - PHP 레거시에서 Java/Spring으로"
 date: "2026-03-06"
-updated: "2026-03-06"
+updated: "2026-12-29"
 description: "PHP로 구현된 레거시 결제 시스템을 Java/Spring + SQS 기반 이벤트 드리븐 아키텍처로 전환한 과정을 공유합니다."
 tags: ["java", "spring-boot", "payment", "sqs", "migration"]
 series: "결제 시스템 재설계"
@@ -138,11 +138,11 @@ SQS Queue → PaymentListener (@SqsListener)
 
 ### 멱등성을 이중으로 방어한다
 
-동일한 결제 요청이 중복으로 들어오는 건 실제로 자주 발생한다. Webhook 재전송, 사용자 더블 클릭, 네트워크 재시도 등.
+웹훅 재전송이나 더블 클릭, 네트워크 재시도로 같은 결제 요청이 여러 번 들어왔다. 같은 메시지가 다시 들어오는 경우와 서로 다른 메시지가 같은 주문을 가리키는 경우가 있었다. 메시지 ID만 비교하면 두 번째 경우를 놓친다.
 
 **1단계 - SQS 메시지 레벨 멱등성 (AOP)**
 
-SQS 메시지 수신 자체에 대한 중복 처리를 AOP로 차단했다. `@SqsListener` 메서드에 자동 적용되는 Aspect가 Redis에 `messageId`를 300초 TTL로 저장하고 동일 메시지가 다시 들어오면 처리하지 않는다.
+먼저 `@SqsListener` 메서드에 적용한 Aspect에서 SQS 메시지의 `messageId`를 Redis에 300초 동안 보관해 재전달된 메시지를 걸러냈다.
 
 ```java
 // SqsIdempotentAspect.java
@@ -158,7 +158,7 @@ redisTemplate.opsForValue().set(messageId, "true", 300, TimeUnit.SECONDS);
 
 **2단계 - 결제 건 레벨 멱등성 (분산 락)**
 
-SQS 멱등성만으로는 부족하다. 같은 결제 건이 다른 SQS 메시지로 들어올 수 있기 때문이다. Redis 분산 락으로 `merchantUid` 기준 멱등성을 추가로 보장했다.
+메시지 ID가 달라도 주문번호인 `merchantUid`가 같으면 한 요청만 Redis 락을 얻어 처리하도록 했다.
 
 ```java
 String lockKey = lockManager.makeLockKey("payment", merchantUid);
@@ -168,8 +168,6 @@ if (!acquired) {
     return;
 }
 ```
-
-SQS 메시지 레벨 + 결제 건 레벨 이중 방어로, 어떤 경로로 중복 요청이 들어오든 차단할 수 있게 됐다.
 
 ## 구독 결제일 산정의 고충
 
@@ -372,13 +370,13 @@ flowchart TD
 
 - PHP 레거시에서 Java/Spring으로 결제 시스템 완전 이관
 - 결제 검증 파이프라인 + 타입별 후처리 분리로 결제 유형 확장이 클래스 추가만으로 가능
-- SQS 멱등성 AOP + Redis 분산 락 이중 방어로 **중복 결제 0건** 달성
+- SQS 메시지 중복 검사와 주문별 Redis 락을 적용해 **같은 주문의 동시 처리 방지**
 - 포트원 V1 API를 서비스 계층으로 추상화하여 결제 연동 일원화
 - 16개 테스트 시나리오로 결제일 산정 정확성 검증
 
 ### 직면한 문제들
 
-하지만 SQS 기반 이벤트 드리븐 구조에서 예상치 못한 문제들이 드러났다.
+다만 결제 기록을 저장한 뒤 다음 메시지를 보내는 데 실패하면 수강권 발급까지 이어지지 않는 문제가 남았다.
 
 - **사용자 이벤트 추적의 어려움**: 결제 → 티켓 발급 → 알림이 각각 다른 SQS 메시지로 처리되다 보니, 하나의 결제 건에 대한 전체 흐름을 추적하기가 어려웠다
 - **트랜잭션 경계 문제**: SQS 메시지 발행과 DB 트랜잭션이 분리되면서 "DB는 커밋됐는데 SQS 발행이 실패"하거나 그 반대 상황이 발생

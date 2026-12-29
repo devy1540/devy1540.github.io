@@ -84,6 +84,8 @@ List<TranscriptChunk> chunks = chunker.chunk(segments, maxTokens);
 
 This step is conditional. If transcript quality is low or the scenario requires correction, the LLM is called to fix obvious STT errors.
 
+The model returns only the corrected lines and their block numbers. The server replaces those lines and preserves the original timestamps.
+
 The corrected transcript is not treated as ground truth. It is an improved input for later analysis.
 
 ### Step 4: AnalyzeMetricsStep - Calculate Metrics
@@ -204,21 +206,13 @@ This lets the team change prompts and models without redeploying the application
 
 ## Asynchronous Processing
 
-The pipeline can take time, especially when it processes many chunks. It should not run inside a user-facing HTTP request.
+The speech recognition server notifies the diagnostic service when the transcript is ready. The service acknowledges the request and queues the work in Pub/Sub. A worker saves the results after each stage and sends a notification when the report is ready.
 
-The structure is:
-
-1. user requests report generation.
-2. backend creates a job.
-3. worker runs the pipeline asynchronously.
-4. result is saved.
-5. notification is sent.
-
-This makes failures easier to retry and keeps the user request fast.
+If question generation fails, the worker can reuse the saved feedback when it retries.
 
 ## Results
 
-We compared production records before and after the redesign. **The time it took to complete a lesson report fell by 52.6%.**
+Production records showed a **52.6% decrease in report completion time**. We also compared the same transcript segments before and after the correction step began returning only changed lines and their block numbers. **Average token use per correction request fell by about 60%.**
 
 - One large prompt was split into smaller pipeline steps.
 - Provider-specific HTTP code was removed from business logic.

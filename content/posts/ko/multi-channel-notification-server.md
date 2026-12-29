@@ -1,8 +1,8 @@
 ---
 title: "멀티채널 알림 서버 구축기 - php 레거시에서 Java/Spring으로"
 date: "2026-03-09"
-updated: "2026-10-13"
-description: "PHP 파일에 흩어져 있던 알림 로직을 Spring Boot 기반 독립 알림 서버로 구축한 과정. 카카오 알림톡, SMS, 이메일, 푸시, Slack까지 6개 채널을 하나의 서버에서 처리하는 구조를 만들기까지."
+updated: "2026-12-29"
+description: "PHP 파일에 흩어진 다섯 채널의 알림 발송을 Spring Boot 서버로 옮겼습니다. 발송이 늦어져도 예약과 결제가 계속되도록 처리 경로를 분리한 과정을 정리했습니다."
 tags: ["java", "spring-boot", "notification", "sqs", "architecture"]
 draft: false
 ---
@@ -154,15 +154,16 @@ X-API-KEY: {apiKey}
 
 기존 코드를 수정하지 않아도 알림 서버가 SQS 메시지를 소비해서 처리한다.
 
-### 6개 채널 지원
+### 한 서버로 통합한 5개 채널
+
+PHP에서는 알림을 보낼 때마다 채널별로 다른 파일을 호출했다. 새 서버에서는 발송 요청을 한곳에서 받고, 채널에 맞는 발송 서비스를 선택한다.
 
 | 채널 | 제공자 | 용도 |
 |------|--------|------|
 | 카카오 알림톡 | NHN Cloud | 수업 알림, 결제 안내 |
-| 카카오 친구톡 | NHN Cloud | 마케팅 메시지 |
 | SMS | NHN Cloud | 결제 실패 안내 |
 | 이메일 | NHN Cloud | 리포트, 안내문 |
-| 푸시 | Expo | 앱 푸시 알림 |
+| 앱 푸시 | Expo | 앱 알림 |
 | Slack | Slack API | 내부 운영 알림 |
 
 ### Strategy + Factory 패턴
@@ -350,7 +351,7 @@ RecipientResolver resolver = recipientResolverFactory.getResolver(notificationTy
 List<String> recipients = resolver.resolveRecipient(dataObjects, variables);
 ```
 
-이렇게 **메시지 내용(템플릿 엔진)**과 **수신자(RecipientResolver)**가 결정되면, 메인 백엔드는 SQS에 메시지를 넣는 것으로 역할이 끝난다. 실제 발송은 독립 알림 서버가 처리한다.
+템플릿 엔진이 **메시지 내용**을 만들고 `RecipientResolver`가 **수신자**를 정하면 메인 백엔드는 SQS에 메시지를 넣는다. 실제 발송은 독립 알림 서버가 처리한다.
 
 ## Before / After 비교
 
@@ -381,7 +382,7 @@ flowchart TB
 
 ## 성과
 
-- **채널 6개 통합**: 흩어져 있던 알림 로직을 하나의 서버로 통합
+- **5개 채널 통합** — 예약·결제 서버가 큐에 요청을 남기면 알림 서버가 발송과 이력 관리를 맡는다. 덕분에 발송사 응답이 늦어져도 예약과 결제는 계속 처리할 수 있다.
 - **서비스 독립**: 백엔드 배포 없이 알림 템플릿 수정·채널 추가 가능
 - **발송 추적**: 모든 발송 건에 대한 성공/실패 이력 조회
 - **예약 관리**: API 기반 예약 등록·취소·조회

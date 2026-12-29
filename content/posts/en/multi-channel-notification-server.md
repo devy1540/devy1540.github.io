@@ -1,8 +1,8 @@
 ---
 title: "Building a Multi-Channel Notification Server - From PHP Legacy to Java/Spring"
 date: "2026-03-09"
-updated: "2026-10-13"
-description: "How I moved scattered PHP notification logic into an independent Spring Boot notification server that handles Kakao AlimTalk, SMS, email, push, and Slack through one structure."
+updated: "2026-12-29"
+description: "How I brought five notification channels into one Spring Boot service and kept slow delivery providers from holding up bookings and payments."
 tags: ["java", "spring-boot", "notification", "sqs", "architecture"]
 draft: false
 ---
@@ -88,13 +88,12 @@ The server supports two request styles.
 
 This separation keeps business services simple. They do not need to know how each channel works.
 
-### Six Channel Support
+### Five channels in one notification service
 
-The server supports:
+We brought five channels into one Spring Boot service.
 
 - Kakao AlimTalk.
 - SMS.
-- LMS/MMS.
 - Email.
 - App push.
 - Slack.
@@ -248,7 +247,7 @@ public interface RecipientResolver {
 
 ## Results
 
-- Notification logic was removed from business services.
+- The booking and payment services queue delivery requests. The notification service sends each message and records the result, so a slow provider no longer holds up bookings or payments.
 - New channels could be added without touching existing notification flows.
 - Send history became searchable.
 - Scheduled sending became reliable.
