@@ -1,5 +1,6 @@
 import { type ComponentPropsWithoutRef, useEffect } from "react"
-import { useParams, Link } from "react-router-dom"
+import { useParams } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import ReactMarkdown from "react-markdown"
 import remarkGfm from "remark-gfm"
 import rehypeRaw from "rehype-raw"
@@ -49,7 +50,7 @@ import { useMetaTags } from "@/hooks/useMetaTags"
 import { usePageViews } from "@/hooks/usePageViews"
 import { analytics } from "@/lib/analytics"
 import { useLanguage } from "@/i18n"
-import { localizePath, postPath } from "@/lib/i18n-routing"
+import { localizePath, postPath, setStoredLanguage } from "@/lib/i18n-routing"
 import type { Language } from "@/i18n"
 import { StructuredData } from "@/components/StructuredData"
 import { postStructuredData } from "@/lib/structured-data"
@@ -98,7 +99,7 @@ function HydratedCodeBlock(props: ComponentPropsWithoutRef<"pre">) {
 
 export function PostPage() {
   const { slug } = useParams<{ slug: string }>()
-  const { language, setLanguage, t } = useLanguage()
+  const { language, t } = useLanguage()
   const body = usePostContent(slug, language)
   const post = slug ? getPostBySlug(slug, language) : undefined
   const fallbackPost = !post && slug && language === "en" ? getPostBySlug(slug, "ko") : undefined
@@ -130,10 +131,10 @@ export function PostPage() {
     return (
       <PageContainer className="py-16">
         <Button asChild variant="ghost" size="sm" className="mb-6 -ml-3">
-          <Link to={localizePath("/posts", language)}>
+          <AppLink to={localizePath("/posts", language)}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             {t.post.backToList}
-          </Link>
+          </AppLink>
         </Button>
 
         <Alert>
@@ -148,9 +149,9 @@ export function PostPage() {
               </p>
             </div>
             <Button asChild size="sm">
-              <Link to={postPath(slug, "ko")}>
+              <AppLink to={postPath(slug, "ko")}>
                 {t.post.readKoreanPost}
-              </Link>
+              </AppLink>
             </Button>
           </AlertDescription>
         </Alert>
@@ -163,10 +164,10 @@ export function PostPage() {
       <PageContainer className="text-center py-20">
         <h1 className="text-2xl font-bold mb-4">{t.post.notFound}</h1>
         <Button asChild variant="ghost">
-          <Link to={localizePath("/", language)}>
+          <AppLink to={localizePath("/", language)}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             {t.post.backToHome}
-          </Link>
+          </AppLink>
         </Button>
       </PageContainer>
     )
@@ -177,10 +178,10 @@ export function PostPage() {
       {body.loaded && !isDraft && !isScheduled && <StructuredData data={postStructuredData(post)} />}
       <PageContainer as="article" variant="article" className="post-article-centered min-w-0">
         <Button asChild variant="ghost" size="sm" className="mb-6 -ml-3">
-          <Link to={localizePath("/posts", language)}>
+          <AppLink to={localizePath("/posts", language)}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             {t.post.backToList}
-          </Link>
+          </AppLink>
         </Button>
 
         <header className="mb-8">
@@ -237,12 +238,12 @@ export function PostPage() {
                   variant={availableLanguage === language ? "default" : "outline"}
                   className="h-8"
                 >
-                  <Link
+                  <AppLink
                     to={postPath(post.slug, availableLanguage)}
-                    onClick={() => setLanguage(availableLanguage)}
+                    onClick={() => setStoredLanguage(availableLanguage)}
                   >
                     {availableLanguage === "ko" ? t.post.languageKo : t.post.languageEn}
-                  </Link>
+                  </AppLink>
                 </Button>
               ))}
             </div>
@@ -268,9 +269,9 @@ export function PostPage() {
               pre: MarkdownCodeBlock,
               img: PostImage,
               a: ({ href, children, ...props }) => {
-                if (href?.startsWith("#")) return <Link to={href} preventScrollReset {...props}>{children}</Link>
+                if (href?.startsWith("#")) return <AppLink to={href} preventScrollReset {...props}>{children}</AppLink>
                 if (href?.startsWith("/") && !href.startsWith("//")) {
-                  return <Link to={localizeMarkdownLink(href, language)} {...props}>{children}</Link>
+                  return <AppLink to={localizeMarkdownLink(href, language)} {...props}>{children}</AppLink>
                 }
                 return <a href={href} target="_blank" rel="noopener noreferrer" {...props}>{children}</a>
               },
@@ -287,7 +288,7 @@ export function PostPage() {
             <Separator className="my-10" />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {prev ? (
-                <Link
+                <AppLink
                   to={postPath(prev.slug, prev.language)}
                   className="group flex flex-col gap-1 min-w-0 overflow-hidden"
                 >
@@ -298,12 +299,12 @@ export function PostPage() {
                   <span className="text-sm font-medium group-hover:text-foreground/80 transition-colors truncate">
                     {prev.title}
                   </span>
-                </Link>
+                </AppLink>
               ) : (
                 <div />
               )}
               {next ? (
-                <Link
+                <AppLink
                   to={postPath(next.slug, next.language)}
                   className="group flex flex-col items-end gap-1 min-w-0 overflow-hidden"
                 >
@@ -314,7 +315,7 @@ export function PostPage() {
                   <span className="text-sm font-medium group-hover:text-foreground/80 transition-colors truncate">
                     {next.title}
                   </span>
-                </Link>
+                </AppLink>
               ) : (
                 <div />
               )}

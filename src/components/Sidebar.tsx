@@ -1,5 +1,7 @@
-import type { CSSProperties } from "react"
-import { NavLink, useLocation, useNavigate } from "react-router-dom"
+import { useRef, useEffect, type CSSProperties } from "react"
+import { useLocation } from "react-router-dom"
+import { AppNavLink } from "@/components/AppLink"
+import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { Home, FileText, Tags, User, Library, BarChart3, ShieldCheck } from "lucide-react"
 import {
   Sidebar as SidebarRoot,
@@ -44,18 +46,28 @@ function SidebarContents() {
   const { pathname } = useLocation()
   const { language, t } = useLanguage()
   const { isAdmin } = useAdminAuth()
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
   const { isMobile, setOpenMobile, openMobile, open, state } = useSidebar()
   const collapsed = !isMobile && state === "collapsed"
   const hydrated = useIsHydrated()
 
+  const pendingNavigation = useRef<string | null>(null)
+
+  useEffect(() => () => { pendingNavigation.current = null }, [pathname])
+
   function handleMobileNav(e: React.MouseEvent, to: string) {
-    if (!isMobile) return
+    if (!isMobile || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
     e.preventDefault()
+    pendingNavigation.current = to
     setOpenMobile(false)
-    setTimeout(() => {
-      navigate(to)
-    }, 300)
+  }
+
+  function handleMobileCloseAutoFocus(event: Event) {
+    const to = pendingNavigation.current
+    if (!to) return
+    pendingNavigation.current = null
+    event.preventDefault()
+    void navigate(to)
   }
 
   const readingItems = [
@@ -87,17 +99,18 @@ function SidebarContents() {
   }
 
   return (
-    <SidebarRoot collapsible="icon">
+    <SidebarRoot collapsible="icon" onMobileCloseAutoFocus={handleMobileCloseAutoFocus}>
       <SidebarHeader className="h-16 shrink-0 justify-center px-2 py-0">
         <div className="relative flex h-8 items-center">
-          <NavLink
+          <AppNavLink
             to={localizePath("/", language)}
+            onClick={event => handleMobileNav(event, localizePath("/", language))}
             aria-hidden={collapsed || undefined}
             tabIndex={collapsed ? -1 : undefined}
             className="sidebar-brand absolute left-2 text-lg font-bold tracking-tight hover:opacity-80"
           >
             Devy
-          </NavLink>
+          </AppNavLink>
           <Tooltip>
             <TooltipTrigger asChild>
               <SidebarTrigger disabled={!hydrated} className="ml-auto size-8 shrink-0" aria-label={isMobile ? t.components.closeMenu : state === "expanded" ? t.components.collapseSidebar : t.components.expandSidebar} aria-expanded={isMobile ? openMobile : open} />
@@ -126,7 +139,7 @@ function SidebarContents() {
                     isActive={isActive(item.basePath)}
                     tooltip={item.label}
                   >
-                    <NavLink
+                    <AppNavLink
                       to={item.to}
                       aria-label={item.label}
                       onClick={(e) => handleMobileNav(e, item.to)}
@@ -137,17 +150,17 @@ function SidebarContents() {
                           <span className="sidebar-menu-label">{item.label}</span>
                         </>
                       )}
-                    </NavLink>
+                    </AppNavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
               {isAdmin && group.key === "blog" && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isActive("/admin")} tooltip="관리자">
-                    <NavLink to="/admin" onClick={(e) => handleMobileNav(e, "/admin")}>
+                    <AppNavLink to="/admin" onClick={(e) => handleMobileNav(e, "/admin")}>
                       <ShieldCheck />
                       <span className="sidebar-menu-label">관리자</span>
-                    </NavLink>
+                    </AppNavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               )}

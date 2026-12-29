@@ -1,4 +1,6 @@
-import { useParams, Link } from "react-router-dom"
+import { StudyArticle } from "@/components/about/StudyArticle"
+import { useParams } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { ArrowLeft, FileText } from "lucide-react"
 import { useMetaTags } from "@/hooks/useMetaTags"
 import { Button } from "@/components/ui/button"
@@ -16,7 +18,7 @@ import { projectStructuredData } from "@/lib/structured-data"
 export function ProjectDetailPage() {
   const { slug } = useParams<{ slug: string }>()
   const { language, t } = useLanguage()
-  const { projects } = getResumeData(language)
+  const { projects, studies } = getResumeData(language)
   const project = projects.find((p) => p.slug === slug)
 
   useMetaTags({
@@ -26,15 +28,18 @@ export function ProjectDetailPage() {
     noindex: true,
   })
 
+  const study = studies.find(item => item.slug === slug)
+  if (study) return <StudyArticle study={study} />
+
   if (!project) {
     return (
       <PageContainer className="text-center py-20">
         <h1 className="text-2xl font-bold mb-4">{t.post.notFound}</h1>
         <Button asChild variant="ghost">
-          <Link to={localizePath("/about", language)}>
+          <AppLink to={localizePath("/about", language)}>
             <ArrowLeft className="mr-2 h-4 w-4" />
             {t.about.backToAbout}
-          </Link>
+          </AppLink>
         </Button>
       </PageContainer>
     )
@@ -44,10 +49,10 @@ export function ProjectDetailPage() {
     <PageContainer>
       <StructuredData data={projectStructuredData(project, language)} />
       <Button asChild variant="ghost" size="sm" className="mb-6 -ml-3">
-        <Link to={localizePath("/about", language)}>
+        <AppLink to={localizePath("/about", language)}>
           <ArrowLeft className="mr-2 h-4 w-4" />
           {t.about.backToAbout}
-        </Link>
+        </AppLink>
       </Button>
 
       <header className="mb-8">
@@ -119,7 +124,7 @@ export function ProjectDetailPage() {
               <h2 className="text-xl font-semibold mb-4">{t.about.relatedPosts}</h2>
               <div className="space-y-3">
                 {posts.map((post) => (
-                  <Link
+                  <AppLink
                     key={post!.slug}
                     to={postPath(post!.slug, language)}
                     className="block rounded-lg border p-4 hover:bg-muted/50 transition-colors"
@@ -132,7 +137,7 @@ export function ProjectDetailPage() {
                         <p className="text-xs text-muted-foreground mt-1">{post!.date}</p>
                       </div>
                     </div>
-                  </Link>
+                  </AppLink>
                 ))}
               </div>
             </section>

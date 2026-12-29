@@ -19,5 +19,5 @@ export function collectionFilterPath(path: string, params: URLSearchParams, lang
 
 export function isCollectionFilterHash(pathname: string, hash: string): boolean {
   const path = stripLanguagePrefix(pathname).replace(/\/+$/, "")
-  return ["/posts", "/tags", "/series"].includes(path) && hash.startsWith(filterPrefix)
+  return ["/posts", "/tags", "/series", "/about"].includes(path) && hash.startsWith(filterPrefix)
 }

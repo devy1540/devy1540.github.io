@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
-import { useLocation, useNavigate } from "react-router-dom"
+import { useLocation } from "react-router-dom"
+import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { Languages } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { en, ko, type Language } from "@/i18n/translations"
@@ -58,7 +59,7 @@ async function hasLanguageAlternative(pathname: string, targetLanguage: Language
 
 export function LanguageSuggestionBanner() {
   const location = useLocation()
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
   const [targetLanguage, setTargetLanguage] = useState<Language | null>(null)
 
   useEffect(() => {
@@ -98,7 +99,7 @@ export function LanguageSuggestionBanner() {
     setStoredLanguage(target)
     analytics.changeLanguage(target)
     setTargetLanguage(null)
-    navigate(
+    void navigate(
       localizePath(`${location.pathname}${location.search}${location.hash}`, target),
     )
   }

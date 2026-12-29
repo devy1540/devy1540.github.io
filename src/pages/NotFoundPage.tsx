@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { PageContainer } from "@/components/PageContainer"
 import { Button } from "@/components/ui/button"
 import { useMetaTags } from "@/hooks/useMetaTags"
@@ -17,7 +17,7 @@ export function NotFoundPage() {
         {t.notFound.title}
       </h1>
       <Button asChild>
-        <Link to={localizePath("/", language)}>{t.common.goHome}</Link>
+        <AppLink to={localizePath("/", language)}>{t.common.goHome}</AppLink>
       </Button>
     </PageContainer>
   )

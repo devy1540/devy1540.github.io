@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
-import { useNavigate } from "react-router-dom"
+import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { SearchCommandContext } from "./search-command-context"
 import { useSidebar } from "./ui/sidebar"
 import { usePostSearchIndex } from "@/hooks/usePostData"
@@ -20,12 +20,13 @@ import { postPath } from "@/lib/i18n-routing"
 export function SearchCommandProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState("")
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
   const { language, t } = useLanguage()
   const { openMobile, setOpenMobile } = useSidebar()
   const previousFocus = useRef<HTMLElement | null>(null)
   const restoreFocus = useRef(true)
   const pendingOpen = useRef<number | undefined>(undefined)
+  const pendingNavigation = useRef<string | null>(null)
 
   const openSearch = useCallback(() => {
     previousFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
@@ -59,9 +60,9 @@ export function SearchCommandProvider({ children }: { children: ReactNode }) {
   function handleSelect(slug: string) {
     if (query) analytics.search(query, results.length)
     restoreFocus.current = false
+    pendingNavigation.current = postPath(slug, language)
     setOpen(false)
     setQuery("")
-    navigate(postPath(slug, language))
   }
 
   return (
@@ -75,6 +76,12 @@ export function SearchCommandProvider({ children }: { children: ReactNode }) {
         shouldFilter={false}
         onCloseAutoFocus={(event) => {
           event.preventDefault()
+          if (pendingNavigation.current) {
+            const to = pendingNavigation.current
+            pendingNavigation.current = null
+            void navigate(to)
+            return
+          }
           if (!restoreFocus.current) return
           const fallback = Array.from(document.querySelectorAll<HTMLElement>("[data-search-trigger]")).find(el => el.getClientRects().length > 0)
           const target = previousFocus.current?.isConnected ? previousFocus.current : fallback

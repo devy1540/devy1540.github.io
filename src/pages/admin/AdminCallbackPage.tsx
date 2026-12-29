@@ -1,6 +1,8 @@
 import { useIsHydrated } from "@/hooks/useHydratedSearchParams"
 import { useEffect, useRef } from "react"
-import { Link, useNavigate, useSearchParams } from "react-router-dom"
+import { useSearchParams } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
+import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { AlertTriangle, Loader2 } from "lucide-react"
 import { useAdminAuth } from "@/lib/admin/useAdminAuth"
 import { useMetaTags } from "@/hooks/useMetaTags"
@@ -10,7 +12,7 @@ import { Button } from "@/components/ui/button"
 export function AdminCallbackPage() {
   useMetaTags({ title: "로그인 처리", noindex: true })
   const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
   const { status, error, exchangeCode } = useAdminAuth()
   const startedRef = useRef(false)
   // 초기 렌더는 항상 스피너로 고정한다. 쿼리 누락/실패 판정은 마운트 후에만 하여,
@@ -47,7 +49,7 @@ export function AdminCallbackPage() {
           <AlertDescription className="space-y-3">
             <p>{missingParams ? "인증 정보가 누락되었습니다." : error}</p>
             <Button asChild variant="outline" size="sm">
-              <Link to="/admin">다시 시도</Link>
+              <AppLink to="/admin">다시 시도</AppLink>
             </Button>
           </AlertDescription>
         </Alert>

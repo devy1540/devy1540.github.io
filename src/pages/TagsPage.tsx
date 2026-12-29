@@ -1,6 +1,6 @@
 import { useCollectionFilters } from "@/hooks/useCollectionFilters"
 import { useMemo } from "react"
-import { Link } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { SearchIcon, XIcon } from "lucide-react"
 import { staticPageSeo } from "@/lib/page-seo"
 import { useMetaTags } from "@/hooks/useMetaTags"
@@ -279,7 +279,7 @@ export function TagsPage() {
               ) : (
                 <div className="border-t">
                   {visibleTopTags.map((stats) => (
-                    <Link
+                    <AppLink
                       key={stats.tag}
                       to={tagsPathFor(stats.tag)}
                       className="grid min-h-14 grid-cols-1 gap-1 border-b py-3 transition-colors hover:bg-accent/40 @min-[28rem]/taxonomy-list:grid-cols-[minmax(0,1fr)_5rem_7rem] @min-[28rem]/taxonomy-list:items-center @min-[28rem]/taxonomy-list:gap-4"
@@ -298,7 +298,7 @@ export function TagsPage() {
                       <time dateTime={stats.latestDate} className="text-sm text-muted-foreground">
                         {stats.latestDate}
                       </time>
-                    </Link>
+                    </AppLink>
                   ))}
                 </div>
               )}
@@ -318,14 +318,14 @@ export function TagsPage() {
                       <h3 className="mb-3 text-base font-semibold">{group.label}</h3>
                       <div className="border-t">
                         {group.tags.map((stats) => (
-                          <Link
+                          <AppLink
                             key={stats.tag}
                             to={tagsPathFor(stats.tag)}
                             className="flex h-8 items-center justify-between gap-3 border-b text-sm transition-colors hover:bg-accent/40"
                           >
                             <span className="truncate">{stats.tag}</span>
                             <span className="shrink-0 text-muted-foreground">{t.tags.postCount(stats.count)}</span>
-                          </Link>
+                          </AppLink>
                         ))}
                       </div>
                     </div>
@@ -353,11 +353,11 @@ export function TagsPage() {
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
                     {relatedTags.map(({ tag }) => (
-                      <Link key={tag} to={tagsPathFor(tag)}>
+                      <AppLink key={tag} to={tagsPathFor(tag)}>
                         <Badge variant="secondary" className="rounded-full">
                           {tag}
                         </Badge>
-                      </Link>
+                      </AppLink>
                     ))}
                   </div>
                 </div>
@@ -369,7 +369,7 @@ export function TagsPage() {
                 </h3>
                 <div className="border-t">
                   {activeStats.posts.slice(0, 3).map((post) => (
-                    <Link
+                    <AppLink
                       key={`${post.language}:${post.slug}`}
                       to={postPath(post.slug, post.language)}
                       className="block border-b py-4 transition-colors hover:bg-accent/40"
@@ -383,15 +383,15 @@ export function TagsPage() {
                           {post.description}
                         </p>
                       )}
-                    </Link>
+                    </AppLink>
                   ))}
                 </div>
               </div>
 
               <Button asChild variant="outline" className="mt-5 h-auto min-h-9 w-full whitespace-normal">
-                <Link to={collectionFilterPath("/posts", new URLSearchParams({ tag: activeStats.tag }), language)}>
+                <AppLink to={collectionFilterPath("/posts", new URLSearchParams({ tag: activeStats.tag }), language)}>
                   {t.tags.viewInPosts(activeStats.tag)}
-                </Link>
+                </AppLink>
               </Button>
             </aside>
           )}

@@ -1,5 +1,7 @@
 import { useEffect } from "react"
-import { Link, useLocation, useNavigate } from "react-router-dom"
+import { useLocation } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
+import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { PageContainer } from "@/components/PageContainer"
 import { Button } from "@/components/ui/button"
 import { staticPageSeo } from "@/lib/page-seo"
@@ -11,7 +13,7 @@ import { useIsHydrated } from "@/hooks/useHydratedSearchParams"
 export function SearchPage() {
   const { language, t } = useLanguage()
   const location = useLocation()
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
   const hydrated = useIsHydrated()
   const filters = hydrated ? readCollectionFilters(location.search, location.hash) : new URLSearchParams()
   const postsPath = collectionFilterPath("/posts", filters, language)
@@ -28,9 +30,9 @@ export function SearchPage() {
         <h1 className="text-4xl font-bold tracking-tight">{t.search.redirectTitle}</h1>
         <p className="text-muted-foreground">{t.search.redirectDescription}</p>
         <Button asChild>
-          <Link to={postsPath} replace>
+          <AppLink to={postsPath} replace>
             {t.search.goToPosts}
-          </Link>
+          </AppLink>
         </Button>
       </div>
     </PageContainer>

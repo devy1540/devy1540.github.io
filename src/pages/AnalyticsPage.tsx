@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react"
-import { Link } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { Activity, AlertCircle, CalendarDays, Eye, FileText, Gauge, Library, PenLine, RefreshCw, Tags, TrendingUp } from "lucide-react"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -329,7 +329,7 @@ export function AnalyticsPage() {
               ) : (
                 <div className="space-y-2">
                   {fastestPosts.map((post, i) => (
-                    <Link
+                    <AppLink
                       key={post.slug}
                       to={postPath(post.slug, language)}
                       className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted transition-colors"
@@ -347,7 +347,7 @@ export function AnalyticsPage() {
                         <Eye className="size-3" />
                         {post.views.toLocaleString()}
                       </span>
-                    </Link>
+                    </AppLink>
                   ))}
                 </div>
               )}
@@ -427,7 +427,7 @@ export function AnalyticsPage() {
             ) : (
               <div className="space-y-2">
                 {popularPosts.map((post, i) => (
-                  <Link
+                  <AppLink
                     key={post.slug}
                     to={postPath(post.slug, language)}
                     className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-muted transition-colors"
@@ -440,7 +440,7 @@ export function AnalyticsPage() {
                       <Eye className="size-3" />
                       {post.views.toLocaleString()}
                     </span>
-                  </Link>
+                  </AppLink>
                 ))}
               </div>
             )}

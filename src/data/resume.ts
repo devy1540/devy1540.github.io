@@ -6,9 +6,12 @@ export interface ProjectSummary {
 }
 
 export interface Company {
+  id: "day1" | "exem"
   name: string
   role: string
   period: string
+  product: string
+  description: string
   projects: ProjectSummary[]
 }
 
@@ -36,6 +39,7 @@ export interface ProjectDetail {
 
 export interface Certification {
   name: string
+  issuer: string
   year: string
 }
 
@@ -51,7 +55,7 @@ export const PROFILE = {
   linkedin: "https://www.linkedin.com/in/%ED%98%81%EC%A4%80-%EC%9C%A4-21a3bb22a/",
   email: "gurwns1540@gmail.com",
   introduction:
-    "백엔드 설계·운영 경험을 바탕으로 AI를 제품과 팀의 업무에 적용하는 엔지니어입니다.\n결제·인증 시스템을 재설계하고 LLM 기반 진단·상담 보조 기능을 구축하며, 설계부터 운영 개선까지 맡아 왔습니다.\n현재는 개발·리뷰·PM 에이전트의 협업 체계를 구축하고, 요청 접수부터 배포까지 팀의 업무 흐름을 개선하는 AX 전환을 진행하고 있습니다.",
+    "사용자의 불편에서 출발해, 해결 방법을 제안하고 직접 구현해 운영하는 일을 좋아합니다.\nAI를 제품과 개발 과정에 폭넓게 활용하고, 더 잘 쓰기 위한 규칙과 흐름을 꾸준히 다듬고 있습니다.",
 }
 
 export const AI_NATIVE_WORKFLOW: AiNativeWorkflowItem[] = [
@@ -69,22 +73,24 @@ export const AI_NATIVE_WORKFLOW: AiNativeWorkflowItem[] = [
   },
 ]
 
-export const SKILLS: Record<string, string[]> = {
-  Backend: ["Java", "Spring Boot", "QueryDSL", "MyBatis", "JPA", "Kafka"],
-  Frontend: ["React", "TypeScript", "Vite", "Tailwind CSS", "Playwright"],
-  Infrastructure: ["AWS", "GCP", "Kubernetes", "Docker", "ArgoCD", "Terraform", "Nginx"],
-  Database: ["PostgreSQL", "Redis", "DynamoDB", "Apache Druid"],
-  "AI Engineering": ["Spring AI", "Function Calling", "OpenAI", "Gemini", "AWS Bedrock"],
-  "Agent Engineering": ["Codex App Server", "Hermes Agent", "MCP", "Slack API"],
-  Monitoring: ["Grafana", "Loki", "Tempo", "Mimir", "OpenTelemetry", "Prometheus"],
-  Tools: ["Git", "GitHub Actions", "JMeter", "Notion"],
+export const SKILLS = {
+  "AI 서비스 개발": ["Spring AI", "LangChain", "OpenAI GPT", "Claude", "Gemini"],
+  "AI 에이전트 및 평가": ["LangGraph", "Langfuse", "MCP", "Codex App Server", "Hermes Agent"],
+  "백엔드 개발": ["Java", "Spring Boot", "JPA", "Python", "FastAPI"],
+  "데이터 및 스트리밍": ["MySQL", "PostgreSQL", "Redis", "ClickHouse", "Apache Druid", "Kafka Streams"],
+  "클라우드 및 인프라": ["AWS", "GCP", "Kubernetes"],
+  "관측 및 모니터링": ["OpenTelemetry", "Grafana"],
+  "프론트엔드 및 테스트": ["TypeScript", "React", "Next.js", "Playwright"],
 }
 
 export const COMPANIES: Company[] = [
   {
-    name: "주식회사 데이원컴퍼니",
-    role: "Backend Engineer",
+    id: "day1",
+    name: "데이원컴퍼니",
+    role: "Applied AI Engineer · Product Engineer",
     period: "2024.08 — 현재",
+    product: "**포도스피킹**은 학생과 튜터가 영어와 일본어로 대화하는 회화 수업 서비스입니다.",
+    description: "AI 수업 진단과 상담 자동화 기능, 결제 시스템을 개발하고 클라우드 인프라를 운영합니다.",
     projects: [
       { slug: "ai-agent-workflow", name: "AI 에이전트 기반 개발·운영 업무의 AX 전환", period: "2026 — 현재", summary: "개발·리뷰 에이전트 구축, 요청·이슈·PR·배포 추적 개선, E2E·감사 영역 확장 중" },
       { slug: "cs-automation", name: "AI 기반 CS 상담 보조 시스템 구축", period: "2026.05 — 2026.07", summary: "초안·QA·오류 진단과 상담원 검수 흐름 구축, 적용 후 CS 처리량 약 43% 감소" },
@@ -100,9 +106,12 @@ export const COMPANIES: Company[] = [
     ],
   },
   {
-    name: "주식회사 엑셈",
+    id: "exem",
+    name: "엑셈",
     role: "Backend Engineer",
     period: "2020.07 — 2024.05",
+    product: "**DataSaker**는 서버와 데이터베이스 상태를 보여주던 SaaS형 모니터링 시스템입니다.\n**CloudMOA**는 Kubernetes 지표를 조회할 수 있는 모니터링 제품입니다.",
+    description: "모니터링 지표를 수집하고 조회하는 백엔드 API와 실시간 데이터 처리 파이프라인을 개발했습니다.",
     projects: [
       { slug: "dpm-monitoring", name: "온프레미스형 DPM 모니터링 시스템 리팩토링", period: "2024.01 — 2024.05", summary: "쿼리 최적화로 100ms~3s 이내 응답 달성" },
       { slug: "saas-monitoring", name: "SaaS형 모니터링 서비스 비즈니스 로직 구현", period: "2021.09 — 2023.12", summary: "멀티테넌트 모니터링 서비스 구현, DataSaker 출시" },
@@ -113,10 +122,11 @@ export const COMPANIES: Company[] = [
 ]
 
 export const CERTIFICATIONS: Certification[] = [
-  { name: "AWS Certified Developer - Associate", year: "2023" },
-  { name: "CKA (Certified Kubernetes Administrator)", year: "2022" },
-  { name: "SQLD", year: "2022" },
-  { name: "정보처리기사", year: "2019" },
+  { name: "AWS Certified Developer – Associate", issuer: "Amazon Web Services", year: "2023" },
+  { name: "Certified Kubernetes Administrator (CKA)", issuer: "The Linux Foundation · CNCF", year: "2022" },
+  { name: "SQLD", issuer: "한국데이터산업진흥원", year: "2022" },
+  { name: "정보처리기사", issuer: "한국산업인력공단", year: "2019" },
+  { name: "네트워크관리사 2급", issuer: "한국정보통신자격협회", year: "2017" },
 ]
 
 export const PROJECTS: ProjectDetail[] = [
