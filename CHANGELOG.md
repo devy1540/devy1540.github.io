@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.4](https://github.com/devy1540/devy1540.github.io/compare/v1.34.3...v1.34.4) (2026-12-29)
+
+
+### 문서
+
+* **blog:** 알림·결제·AI 진단 글의 처리 방식과 성과 지표 정리 ([316d86a](https://github.com/devy1540/devy1540.github.io/commit/316d86a3fdd451276b7379213c4e4a303487a8ff))
+
 ## [1.34.3](https://github.com/devy1540/devy1540.github.io/compare/v1.34.2...v1.34.3) (2026-12-29)
 
 
