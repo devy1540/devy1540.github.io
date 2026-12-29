@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.1](https://github.com/devy1540/devy1540.github.io/compare/v1.34.0...v1.34.1) (2026-12-29)
+
+
+### 버그 수정
+
+* **about:** 모바일 프로젝트 표와 하단 이동 버튼 겹침 개선 ([bd31423](https://github.com/devy1540/devy1540.github.io/commit/bd314237696f45a34d8cdc3bdbcb3785392c4e0f))
+
 ## [1.34.0](https://github.com/devy1540/devy1540.github.io/compare/v1.33.1...v1.34.0) (2026-12-29)
 
 
