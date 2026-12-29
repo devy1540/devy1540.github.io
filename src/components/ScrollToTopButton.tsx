@@ -3,8 +3,9 @@ import { ArrowUpIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useT } from "@/i18n"
 import { getScrollBehavior } from "@/lib/motion"
+import { cn } from "@/lib/utils"
 
-export function ScrollToTopButton() {
+export function ScrollToTopButton({ inStudy = false }: { inStudy?: boolean }) {
   const [visible, setVisible] = useState(false)
   const t = useT()
 
@@ -12,6 +13,7 @@ export function ScrollToTopButton() {
     function onScroll() {
       setVisible(window.scrollY > 300)
     }
+    onScroll()
     window.addEventListener("scroll", onScroll, { passive: true })
     return () => window.removeEventListener("scroll", onScroll)
   }, [])
@@ -20,7 +22,12 @@ export function ScrollToTopButton() {
     <Button
       variant="outline"
       size="icon"
-      className={`fixed bottom-6 right-6 z-50 rounded-full shadow-md transition-opacity duration-300 ${visible ? "opacity-100" : "pointer-events-none opacity-0"}`}
+      className={cn(
+        "rounded-full shadow-md transition-opacity duration-300",
+        inStudy ? "study-top hidden" : "page-top fixed right-6 bottom-6 z-50",
+        !visible && "pointer-events-none opacity-0",
+      )}
+      inert={!visible}
       onClick={() => window.scrollTo({ top: 0, behavior: getScrollBehavior() })}
       aria-label={t.components.scrollToTop}
     >

@@ -27,10 +27,11 @@ function Scenario({ prompt, options }: BlockOf<"scenario">) {
   )
 }
 
-function Table({ head, rows, numbered }: BlockOf<"table">) {
+function Table({ head, rows, numbered, mobile, mobileLabels }: BlockOf<"table">) {
+  const layout = head && head.length > 2 ? mobile ?? "stacked" : undefined
   return (
-    <div className="overflow-x-auto rounded-lg border px-3 py-1.5" tabIndex={head && head.length > 2 ? 0 : undefined}>
-      <table className={cn("w-full border-collapse text-sm", head && head.length === 3 && "min-w-[22rem]", head && head.length > 3 && "min-w-[27rem]")}>
+    <div data-study-table={layout} className={cn("rounded-lg border px-3 py-1.5", mobileLabels && "short-labels")}>
+      <table className="w-full border-collapse text-sm">
         {head && (
           <thead>
             <tr className="border-b">
@@ -47,7 +48,16 @@ function Table({ head, rows, numbered }: BlockOf<"table">) {
                     {numbered && <><CaseMark value={index + 1} />{" "}</>}{cell}
                   </th>
                 )
-                : <td key={cellIndex} className="py-2.5 pr-2.5 align-top leading-relaxed last:pr-0">{renderBold(cell)}</td>)}
+                : (
+                  <td key={cellIndex} className="py-2.5 pr-2.5 align-top leading-relaxed last:pr-0">
+                    {layout === "stacked" && (
+                      <span aria-hidden="true" className="hidden text-xs text-muted-foreground">
+                        {mobileLabels?.[cellIndex - 1] ?? head?.[cellIndex]}
+                      </span>
+                    )}
+                    <span>{renderBold(cell)}</span>
+                  </td>
+                ))}
             </tr>
           ))}
         </tbody>

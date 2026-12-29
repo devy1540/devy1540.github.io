@@ -159,13 +159,61 @@ test("all localized projects have standalone content and fit small screens", asy
       await expect(page.locator('main article a[href$=".pdf"], main article a[href*="/about-documents/"]')).toHaveCount(0)
       await expect(page.locator("main article").getByRole("button", { name: /원문|PDF|Portfolio \(KO\)/ })).toHaveCount(0)
       await expect(page.locator("main article img")).toHaveCount(0)
-      for (const width of [360, 814, 1280, 1440]) {
+      for (const width of [320, 360, 390, 430, 814, 1280, 1440]) {
         await page.setViewportSize({ width, height: 850 })
         expect(await page.evaluate(() => document.documentElement.scrollWidth), url).toBeLessThanOrEqual(width)
+        const overflow = await article.locator("table").evaluateAll(tables =>
+          tables.filter(table => table.parentElement!.scrollWidth > table.parentElement!.clientWidth + 1)
+            .map(table => table.textContent?.slice(0, 80)))
+        expect(overflow, url + " at " + width).toEqual([])
+        if (width >= 768) continue
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+        const next = page.getByRole("link", { name: prefix ? /^Next case/ : /^다음 사례/ })
+        const top = page.getByRole("button", { name: prefix ? "Scroll to top" : "맨 위로" })
+        await expect(top).toBeVisible()
+        const titleCenter = await page.locator("article footer h2").evaluate(heading => {
+          const range = document.createRange()
+          range.selectNodeContents(heading)
+          const title = range.getBoundingClientRect()
+          return title.top + title.height / 2
+        })
+        const button = await top.boundingBox()
+        expect(Math.abs(titleCenter - button!.y - button!.height / 2), url).toBeLessThan(2)
+        expect(await next.evaluate(link => {
+          const arrow = link.querySelector("svg:last-child")!.getBoundingClientRect()
+          return link.contains(document.elementFromPoint(arrow.left + 3, arrow.top + arrow.height / 2))
+        }), url).toBe(true)
       }
     }
   }
   expect(errors).toEqual([])
+})
+
+test("mobile tables preserve comparisons and group longer explanations by row", async ({ page }) => {
+  await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort())
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await page.goto("/about/projects/ai-diagnostic-pipeline/")
+  const table = page.locator(".study-body table").last()
+  await expect(table.locator("th[scope=col]")).toHaveCount(4)
+  await expect(table.locator("tbody td")).toHaveCount(6)
+  await expect(table.locator("tbody tr").first()).toHaveCSS("display", "table-row")
+  await page.evaluate(() => window.scrollTo(0, 900))
+  const top = page.getByRole("button", { name: "맨 위로" })
+  await expect(top).toBeInViewport()
+  await top.click()
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  await page.goto("/about/projects/cs-automation/")
+  const row = table.locator("tbody tr").first()
+  await expect(row.getByText("원인", { exact: true })).toBeVisible()
+  await expect(row.getByText("바꾼 규칙", { exact: true })).toBeVisible()
+  const cells = await row.locator("th,td").evaluateAll(items => items.map(item => item.getBoundingClientRect().y))
+  expect(cells[0]).toBeLessThan(cells[1])
+  expect(cells[1]).toBeLessThan(cells[2])
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await expect(row).toHaveCSS("display", "table-row")
+  await expect(row.getByText("원인", { exact: true })).toBeHidden()
+  await expect(table.locator("thead")).toContainText("기록에서 찾은 원인")
 })
 
 for (const prefix of ["", "/en"]) {

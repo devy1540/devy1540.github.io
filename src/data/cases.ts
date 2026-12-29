@@ -43,7 +43,7 @@ export type CaseBlock =
   | { type: "compare"; before: FlowSide; after: FlowSide }
   | { type: "sequence"; actors: string[]; messages: SequenceMessage[] }
   | { type: "scenario"; prompt: string; options: { label: string; steps: FlowStep[]; text?: string }[] }
-  | { type: "table"; head?: string[]; rows: string[][]; numbered?: boolean }
+  | { type: "table"; head?: string[]; rows: string[][]; numbered?: boolean; mobile?: "compact" | "stacked"; mobileLabels?: string[] }
   | { type: "bars"; rows: { label: string; value: number; text: string; remainder?: string }[] }
   | { type: "metrics"; items: { value: string; label: string; note: string }[]; summary?: string }
   | { type: "samples"; items: { title: string; lines: string[]; strong?: boolean }[] }

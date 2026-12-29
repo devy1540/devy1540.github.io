@@ -4,6 +4,7 @@ import { AppLink } from "@/components/AppLink"
 import { PageContainer } from "@/components/PageContainer"
 import { StructuredData } from "@/components/StructuredData"
 import { TableOfContents } from "@/components/TableOfContents"
+import { ScrollToTopButton } from "@/components/ScrollToTopButton"
 import { CaseBlockView } from "@/components/case/CaseBlocks"
 import { getCase, type CaseStudy } from "@/data/cases"
 import { getResumeData } from "@/data/resume-i18n"
@@ -80,8 +81,9 @@ export function StudyArticle({ study }: { study: Study }) {
           <p className="mt-6 border-l-[3px] border-primary py-1 pl-4 font-medium leading-relaxed">{renderBold(story.summary)}</p>
         </header>
         <StudyBody detail={detail} />
-        <footer className="mt-12 grid gap-5 border-t pt-7 text-sm [&_a]:flex [&_a]:items-center [&_a]:gap-3 [&_a:hover]:underline [&_svg]:size-4 [&_svg]:shrink-0">
+        <footer className="study-reading mt-12 grid gap-5 border-t pt-7 text-sm [&_a]:flex [&_a]:items-center [&_a]:gap-3 [&_a:hover]:underline [&_svg]:size-4 [&_svg]:shrink-0">
           <h2 className="text-lg font-semibold">{ko ? "이어서 읽기" : "Further reading"}</h2>
+          <ScrollToTopButton inStudy />
           {links.map(post => <AppLink key={post.slug} to={postPath(post.slug, language)}>
             <BookOpen />{post.title}<ArrowRight className="ml-auto" />
           </AppLink>)}
