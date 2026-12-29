@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.2](https://github.com/devy1540/devy1540.github.io/compare/v1.34.1...v1.34.2) (2026-12-29)
+
+
+### 문서
+
+* **blog:** AI 상담 자동화 후보 비율과 수업 진단 완료 시간 정정 ([5d967bf](https://github.com/devy1540/devy1540.github.io/commit/5d967bf8bfa06c4360ab2ae8542e36074558a4c6))
+
 ## [1.34.1](https://github.com/devy1540/devy1540.github.io/compare/v1.34.0...v1.34.1) (2026-12-29)
 
 
