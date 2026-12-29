@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.3](https://github.com/devy1540/devy1540.github.io/compare/v1.34.2...v1.34.3) (2026-12-29)
+
+
+### 버그 수정
+
+* **blog:** 상담 자동화 후보 비율의 강조 표시 수정 ([520dd7b](https://github.com/devy1540/devy1540.github.io/commit/520dd7b941b45a20486699be1b994231fb85ab1e))
+
 ## [1.34.2](https://github.com/devy1540/devy1540.github.io/compare/v1.34.1...v1.34.2) (2026-12-29)
 
 
