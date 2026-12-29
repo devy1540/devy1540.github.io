@@ -1,7 +1,7 @@
 ---
 title: "Operating a CS Support System with Spring AI - From Function Calling to an Operator Suggestion Workflow"
 date: "2026-07-06"
-updated: "2026-10-13"
+updated: "2026-12-29"
 description: "How a Spring AI customer-support draft system moved from function calling to parallel lookups, QA, error diagnosis, and an operator-review workflow in production."
 tags: ["spring-ai", "spring-boot", "ai", "llm", "cs"]
 draft: false
@@ -11,20 +11,20 @@ draft: false
 
 This work started in June 2026 as a migration of customer-support draft and tag-suggestion features spread across PHP and n8n into a Spring backend. The first implementation centered on FAQ instructions and Spring AI function calling: the model read the inquiry, fetched the customer data it needed, and wrote a reply draft.
 
-The system changed as we prepared it for production. We drew a firm boundary around it as a **support assistant that prepares a draft and its evidence for an operator**, not an autonomous system that sends replies. Model-driven function calling was also replaced in the first-draft path by parallel, read-only prefetching controlled by the backend.
+We changed how we generated the first draft so support agents could review the answer and its sources sooner. In the first implementation, the model chose which tools to call. In production, the backend fetched the necessary data in parallel before drafting began.
 
 This article covers that evolution rather than only the initial proof of concept. It includes the asynchronous pipeline, deduplication, QA, confidence evaluation, error diagnosis, schema rollout, and performance work that were added before production use.
 
-**The operating goal was not automatic sending.**
+**We started with drafts that support agents reviewed before sending**
 
-Some support questions are predictable lookups, while refunds, payments, and account changes require judgment. Automatic sending was considered in the early design, but it was deliberately excluded from the final production scope.
+Two students could ask the same question about a pass and need different answers. We started by having AI draft replies using account information and FAQs. Support agents checked the sources before sending each reply.
 
-The current flow is:
+Here’s how the draft review process works.
 
 1. A new inquiry or a customer follow-up triggers a reply draft and tag suggestions.
 2. For an error inquiry, the system also prepares an operator-only diagnosis from logs, traces, and customer activity.
 3. An operator sends the draft as-is or edits it first.
-4. The AI never sends a reply itself or executes state-changing operations such as refunds, holds, or account deletion.
+4. In this workflow, AI cannot send the draft, issue refunds, place passes on hold, or delete accounts.
 
 This boundary let us improve generation quality without turning a bad answer into an immediate customer-facing incident.
 
@@ -188,7 +188,7 @@ The current evaluator stores four values between zero and one:
 
 It also stores reasons and `hardBlockers`. A reply is penalized if it asserts a cause despite insufficient diagnosis or recommends a destructive, platform-inappropriate step such as reinstalling an app. The evaluation prompt explicitly forbids outputting a total score, an auto-send decision, or a threshold.
 
-Confidence is a quality signal for the operator. A person still decides what the customer receives.
+The confidence score helps agents review drafts. They decide whether to send each draft as written, edit it, or discard it.
 
 **Record operator decisions as quality data**
 
@@ -240,13 +240,15 @@ A successful code deployment is not the same as a working feature. The schema, s
 
 **Structured output still needed defensive handling.** JSON Schema, normalization, required-field validation, retries, and explicit failure states were all necessary. A successful model call is not the same as a valid business result.
 
-**CS volume fell by roughly 43% in the observed operating data**
+**We identified about 43% of inquiries as candidates for automation**
 
-The analysis covered about 22,000 inquiries from the preceding 12 months. The roughly 43% figure was not an estimate of the automation candidate pool; it was an observed reduction in CS volume in the operating data. It should not be interpreted as only the size of a candidate pool.
+We analyzed about 22,000 inquiries received in the 12 months through July 2026. Simple lookups and questions about procedures accounted for **about 43%** of the total.
 
-The current system does not auto-send. Operators review every draft and edit it when necessary. Even with that boundary, the operating data after adoption showed a reduction of roughly 43% in CS volume. This figure alone cannot isolate how much the model, FAQ maintenance, reply drafts, operator review, or other workflow changes contributed.
+To decide which questions AI could answer directly, we reviewed about 180 replies that support agents sent using AI drafts. **Agents edited about 71% of the drafts that AI scored 90 or higher.** Some edits only changed the tone, so an edit alone was no proof that the answer was wrong.
 
-The 43% reduction is an observed result. The following metrics should be tracked alongside it to identify which stages contributed to the change:
+We based the decision on whether the answer required an individual student’s history. AI can use the promotion rules to answer “How many extra days can I get for switching?” We route “Why wasn’t my pass extended?” to a support agent who can check the student’s history.
+
+To understand how quickly drafts appear and how often agents edit them, we need to track these metrics together.
 
 - time from inquiry receipt to first visible draft
 - time through QA, diagnosis, and confidence completion
@@ -254,8 +256,6 @@ The 43% reduction is an observed result. The following metrics should be tracked
 - average edit ratio
 - rejection rate by inquiry category
 - generation failures, retries, and DLQ volume
-
-This keeps the measured result and the system's operating model in the same account. The reduction should continue to be measured, while draft-generation and operator-decision data should be separated to identify the next improvement.
 
 ## Closing
 
