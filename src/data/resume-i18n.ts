@@ -1,3 +1,4 @@
+import { getStudies, type Study } from "./portfolio"
 import type { Language } from "@/i18n"
 import {
   PROFILE,
@@ -15,17 +16,18 @@ import {
 interface ResumeData {
   profile: typeof PROFILE
   aiNativeWorkflow: AiNativeWorkflowItem[]
-  skills: typeof SKILLS
+  skills: Record<string, string[]>
   companies: Company[]
   certifications: Certification[]
   projects: ProjectDetail[]
+  studies: Study[]
 }
 
 const EN_PROFILE: typeof PROFILE = {
   ...PROFILE,
   name: "Hyukjun Yoon",
   introduction:
-    "I draw on my experience designing and operating backend systems to apply AI to products and team workflows.\nI have redesigned payment and authentication systems and built LLM-based diagnostics and support-assistance features, taking responsibility from design through operational improvements.\nI am now building collaboration between development, review, and PM agents to improve how the team handles work from request intake to deployment.",
+    "I like starting with a problem a user faces, proposing a solution and running what I build.\nI use AI in products and development, and keep refining the rules and workflows around it.",
 }
 
 const EN_AI_NATIVE_WORKFLOW: AiNativeWorkflowItem[] = [
@@ -45,9 +47,12 @@ const EN_AI_NATIVE_WORKFLOW: AiNativeWorkflowItem[] = [
 
 const EN_COMPANIES: Company[] = [
   {
+    id: "day1",
     name: "Day1 Company",
-    role: "Backend Engineer",
+    role: "Applied AI Engineer · Product Engineer",
     period: "Aug 2024 - Present",
+    product: "**Podo Speaking** offers conversation lessons where students speak English or Japanese with a tutor.",
+    description: "I build AI lesson reports, customer support automation, and payment systems, and run the cloud infrastructure.",
     projects: [
       { slug: "ai-agent-workflow", name: "Transforming Development and Operations with AI Agents", period: "2026 - Present", summary: "Built development and review agents; improving request-to-deployment tracking and extending E2E and audit workflows" },
       { slug: "cs-automation", name: "AI-assisted Customer Support System", period: "May 2026 - Jul 2026", summary: "Built drafts, QA, error diagnosis, and human review; CS handling volume fell by about 43% after adoption" },
@@ -63,9 +68,12 @@ const EN_COMPANIES: Company[] = [
     ],
   },
   {
+    id: "exem",
     name: "EXEM",
     role: "Backend Engineer",
     period: "Jul 2020 - May 2024",
+    product: "**DataSaker** was a SaaS monitoring system that showed the health of servers and databases.\n**CloudMOA** is a monitoring tool for viewing Kubernetes metrics.",
+    description: "I built backend APIs and real-time data pipelines to collect and query monitoring metrics.",
     projects: [
       { slug: "dpm-monitoring", name: "On-premise DPM Monitoring System Refactoring", period: "Jan 2024 - May 2024", summary: "Optimized queries to respond within 100ms to 3s" },
       { slug: "saas-monitoring", name: "SaaS Monitoring Service Business Logic", period: "Sep 2021 - Dec 2023", summary: "Implemented a multi-tenant monitoring service and launched DataSaker" },
@@ -76,10 +84,11 @@ const EN_COMPANIES: Company[] = [
 ]
 
 const EN_CERTIFICATIONS: Certification[] = [
-  { name: "AWS Certified Developer - Associate", year: "2023" },
-  { name: "CKA (Certified Kubernetes Administrator)", year: "2022" },
-  { name: "SQLD", year: "2022" },
-  { name: "Engineer Information Processing", year: "2019" },
+  { name: "AWS Certified Developer – Associate", issuer: "Amazon Web Services", year: "2023" },
+  { name: "Certified Kubernetes Administrator (CKA)", issuer: "The Linux Foundation · CNCF", year: "2022" },
+  { name: "SQLD", issuer: "Korea Data Agency", year: "2022" },
+  { name: "Engineer Information Processing", issuer: "HRD Korea", year: "2019" },
+  { name: "Network Administrator Level 2", issuer: "ICQA", year: "2017" },
 ]
 
 const EN_PROJECTS: ProjectDetail[] = [
@@ -542,22 +551,37 @@ const EN_PROJECTS: ProjectDetail[] = [
   },
 ]
 
+// Retain older deep links when a project has no replacement in the portfolio.
+function catalogue(language: Language, previous: ProjectDetail[]) {
+  const studies = getStudies(language)
+  const current = new Set(studies.map(item => item.slug))
+  return { studies, projects: [...studies, ...previous.filter(project => !current.has(project.slug))] }
+}
+
 const KO_RESUME: ResumeData = {
   profile: PROFILE,
   aiNativeWorkflow: AI_NATIVE_WORKFLOW,
   skills: SKILLS,
   companies: COMPANIES,
   certifications: CERTIFICATIONS,
-  projects: PROJECTS,
+  ...catalogue("ko", PROJECTS),
 }
 
 const EN_RESUME: ResumeData = {
   profile: EN_PROFILE,
   aiNativeWorkflow: EN_AI_NATIVE_WORKFLOW,
-  skills: SKILLS,
+  skills: {
+    "AI services": SKILLS["AI 서비스 개발"],
+    "AI agents & evaluation": SKILLS["AI 에이전트 및 평가"],
+    Backend: SKILLS["백엔드 개발"],
+    "Data & streaming": SKILLS["데이터 및 스트리밍"],
+    "Cloud & infrastructure": SKILLS["클라우드 및 인프라"],
+    "Observability & monitoring": SKILLS["관측 및 모니터링"],
+    "Frontend & testing": SKILLS["프론트엔드 및 테스트"],
+  },
   companies: EN_COMPANIES,
   certifications: EN_CERTIFICATIONS,
-  projects: EN_PROJECTS,
+  ...catalogue("en", EN_PROJECTS),
 }
 
 export function getResumeData(language: Language): ResumeData {

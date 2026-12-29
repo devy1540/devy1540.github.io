@@ -1,6 +1,6 @@
 import { useCollectionFilters } from "@/hooks/useCollectionFilters"
 import { useMemo } from "react"
-import { Link } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { SearchIcon, XIcon } from "lucide-react"
 import { staticPageSeo } from "@/lib/page-seo"
 import { useMetaTags } from "@/hooks/useMetaTags"
@@ -232,7 +232,7 @@ export function SeriesPage() {
               ) : (
                 <div className="border-t">
                   {matchingSeries.map((series) => (
-                    <Link
+                    <AppLink
                       key={series.name}
                       to={seriesPathFor(series.name)}
                       className="grid min-h-20 grid-cols-1 gap-1 border-b py-4 transition-colors hover:bg-accent/40 @min-[28rem]/taxonomy-list:grid-cols-[minmax(0,1fr)_5rem_7rem] @min-[28rem]/taxonomy-list:items-center @min-[28rem]/taxonomy-list:gap-4"
@@ -256,7 +256,7 @@ export function SeriesPage() {
                       <time dateTime={series.latestDate} className="text-sm text-muted-foreground">
                         {series.latestDate}
                       </time>
-                    </Link>
+                    </AppLink>
                   ))}
                 </div>
               )}
@@ -276,14 +276,14 @@ export function SeriesPage() {
                       <h3 className="mb-3 text-base font-semibold">{group.label}</h3>
                       <div className="border-t">
                         {group.series.map((series) => (
-                          <Link
+                          <AppLink
                             key={series.name}
                             to={seriesPathFor(series.name)}
                             className="flex h-8 items-center justify-between gap-3 border-b text-sm transition-colors hover:bg-accent/40"
                           >
                             <span className="truncate">{series.name}</span>
                             <span className="shrink-0 text-muted-foreground">{t.series.postCountShort(series.postCount)}</span>
-                          </Link>
+                          </AppLink>
                         ))}
                       </div>
                     </div>
@@ -310,7 +310,7 @@ export function SeriesPage() {
                 </h3>
                 <div className="border-t">
                   {activeSeries.posts.map((post, index) => (
-                    <Link
+                    <AppLink
                       key={`${post.language}:${post.slug}`}
                       to={postPath(post.slug, post.language)}
                       className="grid grid-cols-[1.5rem_minmax(0,1fr)] gap-2.5 border-b py-4 transition-colors hover:bg-accent/40"
@@ -326,7 +326,7 @@ export function SeriesPage() {
                           </span>
                         )}
                       </span>
-                    </Link>
+                    </AppLink>
                   ))}
                 </div>
               </div>
@@ -338,11 +338,11 @@ export function SeriesPage() {
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
                     {activeSeries.tags.slice(0, 8).map((tag) => (
-                      <Link key={tag} to={collectionFilterPath("/posts", new URLSearchParams({ tag }), language)}>
+                      <AppLink key={tag} to={collectionFilterPath("/posts", new URLSearchParams({ tag }), language)}>
                         <Badge variant="secondary" className="rounded-full">
                           {tag}
                         </Badge>
-                      </Link>
+                      </AppLink>
                     ))}
                   </div>
                 </div>
@@ -350,9 +350,9 @@ export function SeriesPage() {
 
               {activeSeries.posts[0] && (
                 <Button asChild variant="outline" className="w-full">
-                  <Link to={postPath(activeSeries.posts[0].slug, activeSeries.posts[0].language)}>
+                  <AppLink to={postPath(activeSeries.posts[0].slug, activeSeries.posts[0].language)}>
                     {t.series.startReading}
-                  </Link>
+                  </AppLink>
                 </Button>
               )}
             </aside>

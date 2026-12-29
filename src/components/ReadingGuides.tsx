@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { READING_GUIDES } from "@/data/reading-guides"
 import { useLanguage } from "@/i18n"
 import { postPath } from "@/lib/i18n-routing"
@@ -25,9 +25,9 @@ export function ReadingGuides({ posts }: { posts: PostMeta[] }) {
               <ul className="mt-3 space-y-2">
                 {articles.map(post => (
                   <li key={post.slug}>
-                    <Link to={postPath(post.slug, language)} className="text-sm text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary">
+                    <AppLink to={postPath(post.slug, language)} className="text-sm text-primary underline underline-offset-4 decoration-primary/30 hover:decoration-primary">
                       {post.title}
-                    </Link>
+                    </AppLink>
                   </li>
                 ))}
               </ul>

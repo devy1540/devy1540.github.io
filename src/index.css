@@ -264,15 +264,130 @@ html.theme-transition *::after {
   overflow: hidden;
 }
 
-/* 메뉴, 검색 결과, 본문 링크 모두 동일한 본문 전환을 사용한다. */
-.page-transition {
-  min-width: 0;
-  animation: page-enter 200ms ease-out;
+/* Animate only the disclosure, leaving the summary and surrounding page live. */
+@media (prefers-reduced-motion: no-preference) {
+  .about-disclosure {
+    --reveal-time: 210ms;
+    --reveal-ease: cubic-bezier(.4, 0, .2, 1);
+  }
+  .about-disclosure[open] {
+    --reveal-time: 280ms;
+    --reveal-ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  .about-disclosure > summary > svg {
+    transition: rotate var(--reveal-time) var(--reveal-ease);
+  }
+  @supports selector(details::details-content) and (transition-behavior: allow-discrete) {
+    .about-disclosure::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      overflow: clip;
+      opacity: 0;
+      transition:
+        grid-template-rows var(--reveal-time) var(--reveal-ease),
+        opacity 155ms ease-out,
+        content-visibility var(--reveal-time) allow-discrete;
+    }
+    .about-disclosure[open]::details-content {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+    .about-disclosure > :not(summary) {
+      min-height: 0;
+      transition: margin-top var(--reveal-time) var(--reveal-ease);
+    }
+    .about-disclosure:not([open]) > :not(summary) {
+      margin-top: 0;
+      pointer-events: none;
+    }
+  }
 }
-@keyframes page-enter {
+
+/* Capture the viewport so long articles never create full-document textures. */
+[data-slot="sidebar-container"] {
+  view-transition-name: app-sidebar;
+}
+[data-mobile-header] {
+  view-transition-name: app-mobile-header;
+}
+.post-series-navigation {
+  view-transition-name: post-series-navigation;
+}
+/* Keep About's profile still while the selected underline travels between tabs. */
+.about-header { view-transition-name: about-header; }
+.about-indicator { view-transition-name: about-indicator; }
+::view-transition-group(about-indicator) {
+  animation-duration: 180ms;
+  animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+}
+::view-transition-group(about-header),
+::view-transition-group(root),
+::view-transition-group(app-sidebar),
+::view-transition-group(app-mobile-header),
+::view-transition-group(post-series-navigation) {
+  animation: none;
+}
+::view-transition-old(about-header),
+::view-transition-old(about-indicator),
+::view-transition-old(post-series-navigation) {
+  display: none;
+}
+::view-transition-new(about-header),
+::view-transition-new(about-indicator),
+::view-transition-new(post-series-navigation) {
+  animation: none;
+}
+::view-transition-old(about-header):only-child,
+::view-transition-old(about-indicator):only-child,
+::view-transition-old(post-series-navigation):only-child {
+  display: block;
+  animation: page-fade-out 180ms ease-out both;
+}
+::view-transition-new(about-header):only-child,
+::view-transition-new(about-indicator):only-child,
+::view-transition-new(post-series-navigation):only-child {
+  animation: page-fade-in 180ms ease-out both;
+}
+::view-transition-old(app-sidebar),
+::view-transition-old(app-mobile-header) {
+  display: none;
+}
+::view-transition-new(app-sidebar),
+::view-transition-new(app-mobile-header) {
+  animation: none;
+}
+::view-transition-old(root) {
+  animation: page-fade-out 180ms ease-out both;
+}
+::view-transition-new(root) {
+  animation: page-fade-in 180ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sheet-content"],
+  [data-mobile="true"][data-sidebar="sidebar"],
+  [data-slot="sheet-overlay"],
+  [data-slot="dialog-content"],
+  [data-slot="dialog-overlay"] {
+    animation: none !important;
+    transition: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+@keyframes page-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+@keyframes page-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+.page-transition { min-width: 0; }
+.page-transition-fallback { animation: page-fade-in 180ms ease-out; }
 
 /* 사이드바 안의 크기와 위치 변화를 같은 전환으로 맞춘다. */
 [data-slot="sidebar-wrapper"] {
@@ -397,16 +512,16 @@ html.theme-transition *::after {
 .post-page-layout { display: flex; flex-direction: column; gap: 1.5rem; width: 100%; max-width: 72rem; margin-inline: auto; }
 .post-toc-layer { order: -1; position: sticky; top: 3rem; z-index: 30; }
 /* SSR 본문에 목차 대상이 있으면 hydration 전부터 접힌 목차 높이를 확보한다. */
-.post-page-layout:has(.prose h2[id], .prose h3[id]) .post-toc-layer { min-height: 3rem; }
+.post-page-layout:has(.prose h2[id], .prose h3[id], .study-body) .post-toc-layer { min-height: 3rem; }
 .post-toc-panel { padding: .5rem .75rem; background: var(--background); }
 .post-toc-desktop-title { display: none; }
 .post-toc-list { display: none; margin-top: .75rem; max-height: 50vh; overflow-y: auto; }
 .post-toc-list[data-open="true"] { display: block; }
-.prose h2, .prose h3 { scroll-margin-top: 7rem; }
+:is(.prose, .study-body) :is(h2, h3) { scroll-margin-top: 7rem; }
 .prose table { display: block; max-width: 100%; overflow-x: auto; }
 @media (min-width: 768px) {
   .post-toc-layer { top: 0; }
-  .prose h2, .prose h3 { scroll-margin-top: 5rem; }
+  :is(.prose, .study-body) :is(h2, h3) { scroll-margin-top: 5rem; }
 }
 @media (min-width: 1280px) {
   .post-page-layout { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 2rem; align-items: start; }
@@ -416,9 +531,11 @@ html.theme-transition *::after {
   .post-toc-toggle { display: none; }
   .post-toc-desktop-title { display: inline; }
   .post-toc-list { display: block; max-height: calc(100vh - 8rem); }
-  .prose h2, .prose h3 { scroll-margin-top: 2rem; }
+  :is(.prose, .study-body) :is(h2, h3) { scroll-margin-top: 2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .page-transition { animation: none; }
+  .about-disclosure > summary > svg,
+  .about-disclosure > :not(summary) { transition-property: none !important; }
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
 }

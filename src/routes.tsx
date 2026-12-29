@@ -1,14 +1,20 @@
-import type { RouteObject } from "react-router-dom"
+import type { LoaderFunctionArgs, RouteObject } from "react-router-dom"
 import { RootLayout } from "./layouts/RootLayout"
 import { HomePage } from "./pages/HomePage"
 import { ErrorPage } from "./pages/ErrorPage"
 import { NotFoundPage } from "./pages/NotFoundPage"
 import { loadRouteModule, type RouteComponentKey, type ResolvedRouteComponents } from "./lib/route-modules"
+import { preloadPostForPath } from "./lib/posts"
 export { preloadRouteComponents } from "./lib/route-modules"
 
 function routeComponent(key: RouteComponentKey, resolvedComponents: ResolvedRouteComponents) {
   const Component = resolvedComponents[key]
   return Component ? { Component } : { lazy: () => loadRouteModule(key) }
+}
+
+async function postContentLoader({ request }: LoaderFunctionArgs) {
+  await preloadPostForPath(new URL(request.url).pathname)
+  return null
 }
 
 export function createRoutes(resolvedComponents: ResolvedRouteComponents = {}, fallback404 = false): RouteObject[] {
@@ -20,7 +26,7 @@ export function createRoutes(resolvedComponents: ResolvedRouteComponents = {}, f
   const childRoutes: RouteObject[] = [
     { index: true, element: <HomePage /> },
     { path: "posts", ...routeComponent("posts", resolvedComponents) },
-    { path: "posts/:slug", ...routeComponent("post", resolvedComponents) },
+    { id: "post", path: "posts/:slug", loader: postContentLoader, ...routeComponent("post", resolvedComponents) },
     { path: "tags", ...routeComponent("tags", resolvedComponents) },
     { path: "series", ...routeComponent("series", resolvedComponents) },
     { path: "search", ...routeComponent("search", resolvedComponents) },
@@ -36,7 +42,7 @@ export function createRoutes(resolvedComponents: ResolvedRouteComponents = {}, f
       errorElement: <ErrorPage />,
       children: [
         ...childRoutes,
-        { path: "en", children: childRoutes },
+        { path: "en", children: childRoutes.map((route) => route.id ? { ...route, id: `${route.id}-en` } : route) },
         { path: "admin", ...routeComponent("admin", resolvedComponents) },
         { path: "admin/callback", ...routeComponent("adminCallback", resolvedComponents) },
         { path: "*", element: <NotFoundPage /> },

@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { Link } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { getAllPosts, getAllSeries, getAllTags } from "@/lib/posts"
 import { staticPageSeo } from "@/lib/page-seo"
 import { useMetaTags } from "@/hooks/useMetaTags"
@@ -53,13 +53,13 @@ export function HomePage() {
         </p>
         <div className="flex gap-3 mt-4">
           <Button asChild>
-            <Link to={localizePath("/posts", language)}>
+            <AppLink to={localizePath("/posts", language)}>
               {t.home.viewPosts}
               <ArrowRight className="ml-2 size-4" />
-            </Link>
+            </AppLink>
           </Button>
           <Button asChild variant="outline">
-            <Link to={localizePath("/about", language)}>{t.home.introduction}</Link>
+            <AppLink to={localizePath("/about", language)}>{t.home.introduction}</AppLink>
           </Button>
         </div>
       </section>
@@ -88,13 +88,13 @@ export function HomePage() {
             {t.common.recentPosts}
           </h2>
           {posts.length > 5 && (
-            <Link
+            <AppLink
               to={localizePath("/posts", language)}
               className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
             >
               {t.common.viewAll}
               <ArrowRight className="size-3" />
-            </Link>
+            </AppLink>
           )}
         </div>
         <PostList posts={recentPosts} />
@@ -109,17 +109,17 @@ export function HomePage() {
             <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
               {t.home.popularPosts}
             </h2>
-            <Link
+            <AppLink
               to={localizePath("/analytics", language)}
               className="text-xs text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
             >
               {t.common.viewAll}
               <ArrowRight className="size-3" />
-            </Link>
+            </AppLink>
           </div>
           <div className="space-y-1">
             {popularPosts.map((post, i) => (
-              <Link
+              <AppLink
                 key={post.slug}
                 to={postPath(post.slug, language)}
                 className="flex items-center gap-3 rounded-md px-2 py-1.5 hover:bg-accent/50 transition-colors"
@@ -132,7 +132,7 @@ export function HomePage() {
                   <Eye className="size-3" />
                   {post.views.toLocaleString()}
                 </span>
-              </Link>
+              </AppLink>
             ))}
           </div>
         </section>

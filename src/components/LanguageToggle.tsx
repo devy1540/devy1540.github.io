@@ -9,17 +9,18 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useLanguage } from "@/i18n"
 import { analytics } from "@/lib/analytics"
-import { localizePath } from "@/lib/i18n-routing"
-import { useLocation, useNavigate } from "react-router-dom"
+import { localizePath, setStoredLanguage } from "@/lib/i18n-routing"
+import { useLocation } from "react-router-dom"
+import { useAppNavigate } from "@/hooks/useAppNavigate"
 import type { Language } from "@/i18n"
 
 export function LanguageToggle(buttonProps: ComponentProps<typeof Button> = {}) {
-  const { language, setLanguage, t } = useLanguage()
+  const { language, t } = useLanguage()
   const location = useLocation()
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
 
   function changeLanguage(next: Language) {
-    setLanguage(next)
+    setStoredLanguage(next)
     analytics.changeLanguage(next)
     navigate(localizePath(`${location.pathname}${location.search}${location.hash}`, next))
   }

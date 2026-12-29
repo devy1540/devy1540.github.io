@@ -1,5 +1,5 @@
 import { useRef, useState, type ComponentProps, type MouseEvent } from "react"
-import { NavLink } from "react-router-dom"
+import { AppNavLink } from "@/components/AppLink"
 import { Ellipsis, Keyboard, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
@@ -56,10 +56,10 @@ export function SidebarInfoMenu({ onNavigate, ...buttonProps }: SidebarInfoMenuP
           {t.components.keyboardShortcuts}
         </DropdownMenuItem>
         <DropdownMenuItem asChild className="min-h-11">
-          <NavLink to={privacyPath} onClick={event => onNavigate(event, privacyPath)}>
+          <AppNavLink to={privacyPath} onClick={event => onNavigate(event, privacyPath)}>
             <ShieldCheck className="size-4" />
             {t.common.privacy}
-          </NavLink>
+          </AppNavLink>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <p className="px-2 py-1.5 text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Devy</p>

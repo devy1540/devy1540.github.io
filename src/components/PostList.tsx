@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { Eye } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
@@ -30,7 +30,7 @@ export function PostList({
     return (
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {posts.map((post) => (
-          <Link key={`${post.language}:${post.slug}`} to={postPath(post.slug, post.language)} className="group">
+          <AppLink key={`${post.language}:${post.slug}`} to={postPath(post.slug, post.language)} className="group">
             <Card className="h-full transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
               <CardHeader>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
@@ -74,7 +74,7 @@ export function PostList({
                 </CardContent>
               )}
             </Card>
-          </Link>
+          </AppLink>
         ))}
       </div>
     )
@@ -85,7 +85,7 @@ export function PostList({
       {posts.map((post, i) => (
         <div key={`${post.language}:${post.slug}`}>
           {i > 0 && <Separator />}
-          <Link
+          <AppLink
             to={postPath(post.slug, post.language)}
             className="block rounded-md px-3 py-4 -mx-3 transition-colors hover:bg-accent/50"
           >
@@ -122,7 +122,7 @@ export function PostList({
                 ))}
               </div>
             )}
-          </Link>
+          </AppLink>
         </div>
       ))}
     </div>

@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { useT } from "@/i18n"
 import { postPath } from "@/lib/i18n-routing"
 import { Separator } from "@/components/ui/separator"
@@ -15,13 +15,13 @@ export function RelatedPosts({ posts }: { posts: PostMeta[] }) {
       <ul className="space-y-1">
         {posts.map((post) => (
           <li key={post.slug}>
-            <Link
+            <AppLink
               to={postPath(post.slug, post.language)}
               className="group block rounded-md px-3 py-3 -mx-3 transition-colors hover:bg-accent/50"
             >
               <span className="text-sm font-medium group-hover:text-primary transition-colors">{post.title}</span>
               {post.description && <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{post.description}</p>}
-            </Link>
+            </AppLink>
           </li>
         ))}
       </ul>

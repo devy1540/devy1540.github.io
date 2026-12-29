@@ -184,6 +184,13 @@ export interface Translations {
     noSeriesData: string
   }
   about: {
+    before: string
+    after: string
+    compareStructure: string
+    playSteps: string
+    showAllSteps: string
+    previousStep: string
+    nextStep: string
     description: string
     introduction: string
     aiNativeDevelopment: string
@@ -436,7 +443,14 @@ export const ko: Translations = {
     noSeriesData: "시리즈 데이터 없음",
   },
   about: {
-    description: "Applied AI · Product & Backend 엔지니어 Devy의 소개, 경력, 프로젝트 기록.",
+    before: "이전",
+    after: "이후",
+    compareStructure: "이전과 이후 구조 비교",
+    playSteps: "한 단계씩 보기",
+    showAllSteps: "전체 보기",
+    previousStep: "이전 단계",
+    nextStep: "다음 단계",
+    description: "윤혁준의 경력과 포트폴리오. Applied AI Engineer · Product Engineer",
     introduction: "자기소개",
     aiNativeDevelopment: "개발·운영 방식",
     skills: "기술 스택",
@@ -688,7 +702,14 @@ export const en: Translations = {
     noSeriesData: "No series data",
   },
   about: {
-    description: "Applied AI Engineer · Product & Backend Engineer",
+    before: "Before",
+    after: "After",
+    compareStructure: "Compare the structure before and after",
+    playSteps: "Step through",
+    showAllSteps: "Show all",
+    previousStep: "Previous step",
+    nextStep: "Next step",
+    description: "Applied AI Engineer · Product Engineer",
     introduction: "About Me",
     aiNativeDevelopment: "How I Build and Operate",
     skills: "Skills",

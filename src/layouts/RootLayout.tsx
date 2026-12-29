@@ -1,4 +1,5 @@
-import { useEffect } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { isViewTransitionEnabled } from "@/hooks/useViewTransitionEnabled"
 import { Outlet, useLocation } from "react-router-dom"
 import { SidebarProvider, SidebarInset, useSidebar } from "@/components/ui/sidebar"
 import { Button } from "@/components/ui/button"
@@ -22,11 +23,28 @@ function RouteLanguageSync() {
   const { language, setLanguage } = useLanguage()
   const routeLanguage = getRouteLanguage(location.pathname)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (language !== routeLanguage) setLanguage(routeLanguage, { persist: false })
   }, [language, routeLanguage, setLanguage])
 
   return null
+}
+
+function PageTransition({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation()
+  const ref = useRef<HTMLDivElement>(null)
+  const pageKey = pathname.replace(/\/+$/, "") || "/"
+
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    element.classList.remove("page-transition-fallback")
+    if (isViewTransitionEnabled() || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return
+    void element.offsetWidth
+    element.classList.add("page-transition-fallback")
+  }, [pageKey])
+
+  return <div ref={ref} className="page-transition">{children}</div>
 }
 
 function MobileHeader() {
@@ -44,8 +62,6 @@ function MobileHeader() {
 
 export function RootLayout() {
   const { t } = useLanguage()
-  const { pathname } = useLocation()
-  const pageKey = pathname.replace(/\/+$/, "") || "/"
   return (
     <SidebarProvider>
       <KeyboardShortcutsProvider>
@@ -61,9 +77,9 @@ export function RootLayout() {
             <MobileHeader />
             <LanguageSuggestionBanner />
             <main id="main-content" tabIndex={-1} className="min-w-0 px-4 md:px-20 py-8">
-              <div key={pageKey} className="page-transition">
+              <PageTransition>
                 <Outlet />
-              </div>
+              </PageTransition>
             </main>
             <ScrollToTopButton />
           </SidebarInset>

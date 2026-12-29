@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react"
-import { Link, useLocation } from "react-router-dom"
+import { useLocation } from "react-router-dom"
+import { AppLink } from "@/components/AppLink"
 import { ChevronDown } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useT } from "@/i18n"
@@ -20,7 +21,7 @@ export function TableOfContents({ containerSelector = ".prose" }: { containerSel
     const frame = requestAnimationFrame(() => {
       const container = document.querySelector(containerSelector)
       setHeadings(Array.from(container?.querySelectorAll("h2[id], h3[id]") ?? []).map(el => ({
-        id: el.id, text: el.textContent ?? "", level: Number(el.tagName[1]),
+        id: el.id, text: el.getAttribute("data-toc-label") ?? el.textContent ?? "", level: Number(el.tagName[1]),
       })))
     })
     return () => cancelAnimationFrame(frame)
@@ -76,12 +77,12 @@ export function TableOfContents({ containerSelector = ".prose" }: { containerSel
     </div>
     <ul ref={listRef} id={listId} className="post-toc-list scrollbar-thin" data-open={open}>
       {headings.map(heading => <li key={heading.id}>
-        <Link to={{ pathname: location.pathname, search: location.search, hash: `#${heading.id}` }} preventScrollReset
+        <AppLink to={{ pathname: location.pathname, search: location.search, hash: `#${heading.id}` }} state={location.state} preventScrollReset
           aria-current={activeId === heading.id ? "location" : undefined}
           onClick={() => { if (!window.matchMedia("(min-width: 1280px)").matches) setOpen(false) }}
           className={`block border-l-2 py-1.5 text-sm break-words transition-colors hover:text-foreground ${heading.level === 3 ? "pl-5" : "pl-3"} ${activeId === heading.id ? "border-primary text-primary font-medium" : "border-transparent text-muted-foreground"}`}>
           {heading.text}
-        </Link>
+        </AppLink>
       </li>)}
     </ul>
   </nav>
