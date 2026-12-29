@@ -1,7 +1,7 @@
 ---
 title: "Payment System Redesign (1) - From PHP Legacy to Java/Spring"
 date: "2026-03-06"
-updated: "2026-06-16"
+updated: "2026-12-29"
 description: "How I migrated a legacy payment system written in PHP to a Java/Spring and SQS-based event-driven architecture."
 tags: ["java", "spring-boot", "payment", "sqs", "migration"]
 series: "Payment System Redesign"
@@ -139,11 +139,11 @@ This kept the SQS-based asynchronous flow simple. But `PaymentGateway` quickly g
 
 ### Idempotency: Two Layers of Defense
 
-Duplicate payment requests happen often in real systems: webhook retries, double clicks, network retries, and so on.
+Webhook retries, double clicks, and network retries could all generate duplicate payment requests. We had to distinguish a redelivered message from two different messages referring to the same order.
 
 **Layer 1 - SQS message-level idempotency through AOP**
 
-Duplicate processing at the SQS message receive layer was blocked with AOP. An aspect automatically applied to `@SqsListener` methods stored `messageId` in Redis with a 300-second TTL. If the same message arrived again, it was ignored.
+An aspect on our `@SqsListener` methods stored each SQS `messageId` in Redis for 300 seconds to detect redelivery.
 
 ```java
 // SqsIdempotentAspect.java
@@ -159,7 +159,7 @@ If an exception occurred, the lock key was deleted so the message could be retri
 
 **Layer 2 - Payment-level idempotency through a distributed lock**
 
-SQS idempotency alone was not enough. The same payment could arrive through different SQS messages. A Redis distributed lock was added based on `merchantUid`.
+Different messages could still refer to the same order, so we also used a Redis lock keyed by `merchantUid` to prevent concurrent processing of that order.
 
 ```java
 String lockKey = lockManager.makeLockKey("payment", merchantUid);
@@ -169,8 +169,6 @@ if (!acquired) {
     return;
 }
 ```
-
-With both SQS message-level and payment-level defense, duplicate requests could be blocked regardless of the route they came through.
 
 ## The Pain of Subscription Billing Date Calculation
 
@@ -376,13 +374,13 @@ The combinations of these four parameters explode quickly: whether there is hold
 
 - Fully migrated the payment system from PHP legacy to Java/Spring.
 - Made payment type expansion possible by adding classes through a validation pipeline and type-specific post-processing.
-- Achieved **zero duplicate payments** with SQS idempotency AOP and Redis distributed locks.
+- Filtered redelivered SQS messages and used a Redis lock to **prevent concurrent processing of the same order**.
 - Centralized payment integration by abstracting the Portone V1 API into the service layer.
 - Verified billing date calculation accuracy through 16 test scenarios.
 
 ### Problems Encountered
 
-But the SQS-based event-driven structure revealed unexpected problems.
+One failure mode remained. If the database committed the payment but the next message never reached the queue, the student could still be left without a pass.
 
 - **Difficult user event tracing**: payment, ticket issuance, and notification were handled by different SQS messages, making it hard to trace one payment from start to finish.
 - **Transaction boundary problems**: SQS publishing and DB transactions were separated, so cases like "DB committed but SQS publish failed" or the opposite could happen.
