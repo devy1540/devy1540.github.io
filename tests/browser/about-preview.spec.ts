@@ -139,12 +139,12 @@ test("payment walkthrough, recovery, and the blog table of contents work in plac
   await expect(toc.getByRole("link", { name: "중복 승인 알림" })).toHaveCount(0)
 })
 
-test("all localized projects have standalone content and fit small screens", async ({ page }) => {
-  await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort())
-  const errors: string[] = []
-  page.on("pageerror", error => errors.push(error.message))
-  page.on("console", event => { if (/hydration|React error #418|did not match/i.test(event.text())) errors.push(event.text()) })
-  for (const prefix of ["", "/en"]) {
+for (const prefix of ["", "/en"]) {
+  test("all localized projects have standalone content and fit small screens " + (prefix || "/ko"), async ({ page }) => {
+    await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort())
+    const errors: string[] = []
+    page.on("pageerror", error => errors.push(error.message))
+    page.on("console", event => { if (/hydration|React error #418|did not match/i.test(event.text())) errors.push(event.text()) })
     await page.goto(prefix + "/about/")
     await page.getByRole("button", { name: prefix ? "View all" : "전체 보기", exact: true }).click()
     const cases = page.locator('main a[href*="/about/projects/"]:visible').filter({ has: page.locator("h3") })
@@ -185,9 +185,9 @@ test("all localized projects have standalone content and fit small screens", asy
         }), url).toBe(true)
       }
     }
-  }
-  expect(errors).toEqual([])
-})
+    expect(errors).toEqual([])
+  })
+}
 
 test("mobile tables preserve comparisons and group longer explanations by row", async ({ page }) => {
   await page.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort())
