@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.34.0](https://github.com/devy1540/devy1540.github.io/compare/v1.33.1...v1.34.0) (2026-12-29)
+
+
+### 새로운 기능
+
+* **about:** 경력과 11개 프로젝트, 기술·자격 및 화면 전환 개편 ([8b090fa](https://github.com/devy1540/devy1540.github.io/commit/8b090fa1ab7fd159b5bbbaeedf0fc661a7d772b6))
+
 ## [1.33.1](https://github.com/devy1540/devy1540.github.io/compare/v1.33.0...v1.33.1) (2026-12-22)
 
 
