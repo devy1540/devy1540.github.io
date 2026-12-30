@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.0](https://github.com/devy1540/devy1540.github.io/compare/v1.40.1...v1.41.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **editor:** 소유자 전용 공개 글 삭제 요청과 초안 삭제 지원 ([#287](https://github.com/devy1540/devy1540.github.io/issues/287)) ([57cd31d](https://github.com/devy1540/devy1540.github.io/commit/57cd31df0b1778d0f1d1876d185c0023a09ed497))
+
 ## [1.40.1](https://github.com/devy1540/devy1540.github.io/compare/v1.40.0...v1.40.1) (2026-12-30)
 
 
