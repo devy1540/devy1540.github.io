@@ -176,7 +176,7 @@ test("본인만 초안을 저장하고 블로그에 로컬 발행할 수 있다"
     expect((await request.get("/__writer/settings")).status()).toBe(401)
     const previous = await (await page.request.get("/__writer/settings")).json()
     await page.goto("/admin/")
-    await page.getByRole("link", { name: "블로그 설정" }).click()
+    await page.getByRole("main").getByRole("link", { name: "블로그 설정" }).click()
     const preview = page.getByRole("complementary", { name: "실시간 미리보기" })
     const save = page.getByRole("button", { name: "로컬에 저장" })
     const button = (name: string) => page.getByRole("button", { name, exact: true })

@@ -38,17 +38,19 @@ function AccessError({ error }: { error: string }) {
   </PageContainer>
 }
 
-export function OpenWriter() {
-  const [params] = useSearchParams()
+function StartDraft() {
   const navigate = useAppNavigate()
-  const id = params.get("id")
-  const edit = params.get("edit")
   const [newId] = useState(() => crypto.randomUUID())
   useEffect(() => {
-    if (!id && edit === null) {
-      void navigate(`/admin/write/?id=${newId}`, { replace: true, viewTransition: false })
-    }
-  }, [edit, id, navigate, newId])
+    void navigate(`/admin/write/?id=${newId}`, { replace: true, viewTransition: false })
+  }, [navigate, newId])
+  return <WriterSkeleton />
+}
+
+export function OpenWriter() {
+  const [params] = useSearchParams()
+  const id = params.get("id")
+  const edit = params.get("edit")
   if (edit !== null) {
     const [language, slug] = edit.split("/")
     if ((language !== "ko" && language !== "en") || !slug || edit !== `${language}/${slug}`) {
@@ -56,7 +58,7 @@ export function OpenWriter() {
     }
     return <OpenArticle key={edit} language={language} slug={slug} />
   }
-  if (!id) return <WriterSkeleton />
+  if (!id) return <StartDraft />
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)) {
     return <AppLink to="/admin/">잘못된 글 주소입니다. 목록으로 돌아가기</AppLink>
   }

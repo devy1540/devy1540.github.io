@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
 import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { useMetaTags } from "@/hooks/useMetaTags"
+import { useAdminAuth, useLogoutGuard } from "@/lib/admin/useAdminAuth"
 import { githubCliWriter, localPublications, localWriter, publishDraft, type WriterDraft } from "@/lib/admin/writer"
 import { getReadingMinutes } from "@/lib/reading-time"
 import { postPath } from "@/lib/i18n-routing"
@@ -39,6 +40,8 @@ const statusLabels = {
 export function WriterPage({ initial }: { initial: WriterDraft }) {
   useMetaTags({ title: "글쓰기", noindex: true })
   const { draft, status, edit, save, saveCopy } = useWriterDraft(initial)
+  const { loggingOut } = useAdminAuth()
+  useLogoutGuard(status !== "new" && status !== "saved")
   const language = draft.source?.language ?? "ko"
   const existing = draft.source || draft.publication
   const publishLabel = localWriter ? "로컬 발행" : existing ? "다시 발행" : githubCliWriter ? "GitHub 발행" : "발행하기"
@@ -48,7 +51,7 @@ export function WriterPage({ initial }: { initial: WriterDraft }) {
   const onChange = useCallback((markdown: string) => edit({ markdown }), [edit])
 
   return (
-    <div className="post-page-layout relative" inert={status === "copying"}>
+    <div className="post-page-layout relative" inert={status === "copying" || loggingOut}>
       <PageContainer as="article" variant="article" className="post-article-centered min-w-0">
         <div className="mb-6 flex flex-wrap items-center gap-1 sm:gap-1.5 [&_a]:pointer-coarse:min-h-11 [&_button]:pointer-coarse:min-h-11">
           <Button asChild variant="ghost" size="sm" className="-ml-2 mr-auto has-[>svg]:px-2 sm:-ml-3">

@@ -1,1 +1,1 @@
-export { useAdminAuth } from "./auth-context"
+export { useAdminAuth, useLogoutGuard } from "./auth-context"
