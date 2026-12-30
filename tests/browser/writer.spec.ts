@@ -74,6 +74,7 @@ test("기존 글 수정은 소유자에게만 표시되고 같은 주소로 다�
   await expect(page.getByRole("button", { name: "글 검색", exact: true })).toBeEnabled()
   const edit = page.getByRole("link", { name: "수정하기" })
   await expect(edit).toHaveCount(0)
+  await expect(page.getByRole("button", { name: /^공개 글 삭제/ })).toHaveCount(0)
   await page.context().addCookies([{ name: "devy_signed_in", value: "1", url: baseURL! }])
   await page.reload()
   await edit.click()
@@ -87,4 +88,46 @@ test("기존 글 수정은 소유자에게만 표시되고 같은 주소로 다�
   await dialog.getByRole("button", { name: "GitHub에 공개" }).click()
   await expect(dialog.getByRole("link", { name: "GitHub에서 공개 PR 보기" })).toBeVisible()
   expect(published).toMatchObject({ ...original, title: "수정한 제목" })
+})
+
+test("공개 글 삭제는 확인 문구를 입력한 후에만 해당 언어와 원본 버전의 PR을 요청한다", async ({ page, baseURL }) => {
+  const target = { language: "ko", slug: "spring-ai-guide-01-setup" }
+  const sha = "a".repeat(40)
+  const requests: unknown[] = []
+  await page.route("**/*", route => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (url.origin !== baseURL) return route.abort()
+    if (!url.pathname.startsWith("/__writer/")) return route.continue()
+    switch (url.pathname) {
+      case "/__writer/session": return route.fulfill({ json: { authenticated: true } })
+      case "/__writer/drafts": return route.fulfill({ json: [] })
+      case "/__writer/delete-preview":
+        expect(req.postDataJSON()).toEqual(target)
+        return route.fulfill({ json: { ...target, sha, title: "현재 GitHub 제목" } })
+      case "/__writer/delete-post":
+        requests.push(req.postDataJSON())
+        return route.fulfill({ json: { url: "https://github.com/devy1540/devy1540.github.io/pull/1", autoMerge: true, merged: false } })
+      default: return route.abort()
+    }
+  })
+  await page.goto("/admin/")
+  await page.getByLabel("기존 글 검색").fill(target.slug)
+  const trigger = page.getByRole("button", { name: /^공개 글 삭제 · KO / })
+  await trigger.click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog).toContainText("현재 GitHub 제목")
+  await expect(dialog).toContainText("/posts/spring-ai-guide-01-setup/")
+  const remove = dialog.getByRole("button", { name: "공개 글 삭제 요청" })
+  await expect(remove).toBeDisabled()
+  await dialog.getByLabel("삭제 확인 문구").fill("삭제")
+  await dialog.getByRole("button", { name: "취소" }).click()
+  await trigger.click()
+  await expect(dialog.getByLabel("삭제 확인 문구")).toHaveValue("")
+  await expect(remove).toBeDisabled()
+  expect(requests).toHaveLength(0)
+  await dialog.getByLabel("삭제 확인 문구").fill("삭제")
+  await remove.click()
+  await expect(dialog.getByRole("link", { name: "삭제 PR 보기" })).toBeVisible()
+  expect(requests).toEqual([{ ...target, sha, confirmation: "삭제" }])
 })

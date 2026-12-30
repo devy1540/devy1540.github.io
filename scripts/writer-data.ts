@@ -1,4 +1,4 @@
-import type { ArticleRef, WriterDraft } from "../src/types/writer.ts"
+import type { ArticleRef, DeleteTarget, WriterDraft } from "../src/types/writer.ts"
 import { parseFrontmatter } from "../src/lib/post-frontmatter.ts"
 import { assertValidPostDates } from "../src/lib/post-dates.ts"
 
@@ -35,6 +35,30 @@ export function articleRef(value: unknown): ArticleRef {
     throw new WriterError(400, "글 주소와 언어를 확인해 주세요.")
   }
   return { language, slug }
+}
+
+export function draftDeletion(value: unknown) {
+  const { id, revision, confirmation } = (value ?? {}) as Record<string, unknown>
+  if (confirmation !== "삭제" || typeof id !== "string" || !uuid.test(id) ||
+      typeof revision !== "number" || !Number.isSafeInteger(revision) || revision < 1) {
+    throw new WriterError(400, "삭제할 초안과 확인 문구를 확인해 주세요.")
+  }
+  return { id, revision }
+}
+
+export function postDeletion(value: unknown) {
+  const ref = articleRef(value)
+  const { sha, confirmation } = value as Record<string, unknown>
+  if (confirmation !== "삭제" || typeof sha !== "string" || !/^[a-f0-9]{40}(?:[a-f0-9]{24})?$/.test(sha)) {
+    throw new WriterError(400, "삭제할 원문과 확인 문구를 확인해 주세요.")
+  }
+  return { ...ref, sha }
+}
+
+export function deletionTarget(draft: WriterDraft): DeleteTarget {
+  if (!draft.source) throw new WriterError(409, "공개된 원문을 확인할 수 없습니다.")
+  const { language, slug, sha } = draft.source
+  return { language, slug, sha, title: draft.title }
 }
 
 export function importArticle(ref: ArticleRef, raw: string, sha: string): WriterDraft {

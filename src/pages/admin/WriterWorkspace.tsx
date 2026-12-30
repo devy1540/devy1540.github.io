@@ -11,6 +11,7 @@ import { editArticle, editPath, githubCliWriter, listDrafts, localWriter, localP
 import { getAllPosts } from "@/lib/posts"
 import { postPath } from "@/lib/i18n-routing"
 import { Input } from "@/components/ui/input"
+import { DeleteButton } from "@/components/editor/DeleteButton"
 import { WriterPage } from "./WriterPage"
 
 function useDrafts() {
@@ -92,8 +93,10 @@ function OpenDraft({ id }: { id: string }) {
 
 export function DraftList() {
   useMetaTags({ title: "내 글", noindex: true })
-  const drafts = useDrafts()
-  if (!Array.isArray(drafts)) return <AccessStatus error={drafts} />
+  const data = useDrafts()
+  const [removed, setRemoved] = useState<string[]>([])
+  if (!Array.isArray(data)) return <AccessStatus error={data} />
+  const drafts = data.filter(draft => !removed.includes(draft.id))
   const published = new Map(Array.from(localPublications, ([path, id]) => [id, path]))
   return <PageContainer variant="article">
     <div className="flex items-center justify-between gap-2">
@@ -105,6 +108,8 @@ export function DraftList() {
         : githubCliWriter ? "초안은 이 Mac에 저장됩니다. 발행하면 GitHub에 원문이 공개됩니다."
         : "초안은 본인만 볼 수 있습니다. 발행을 요청하면 GitHub에 원문이 공개됩니다."}
     </p>
+    <h2 className="mb-3 text-lg font-semibold">저장한 초안</h2>
+    {removed.length > 0 && <p role="status" className="mb-3 text-sm text-muted-foreground">비공개 초안을 삭제했습니다.</p>}
     <ul className="divide-y border-y">
       {[...drafts].sort((a, b) => b.date.localeCompare(a.date)).map(draft => {
         const path = published.get(draft.id)
@@ -114,8 +119,11 @@ export function DraftList() {
             <time className="text-sm text-muted-foreground">{draft.date}</time>
             {draft.source && <span className="text-sm text-muted-foreground"> · {draft.source.language.toUpperCase()} 수정본</span>}
           </AppLink>
-          {draft.publication ? <Button asChild variant="outline" size="sm"><a href={draft.publication.url} target="_blank" rel="noopener noreferrer">발행 PR 보기</a></Button> : path ? <Button asChild variant="outline" size="sm"><AppLink to={path}>발행본 보기</AppLink></Button>
-            : <Badge variant="secondary">비공개 초안</Badge>}
+          <div className="flex shrink-0 items-center gap-1">
+            {draft.publication ? <Button asChild variant="outline" size="sm"><a href={draft.publication.url} target="_blank" rel="noopener noreferrer">발행 PR 보기</a></Button> : path ? <Button asChild variant="outline" size="sm"><AppLink to={path}>발행본 보기</AppLink></Button>
+              : <Badge variant="secondary">비공개 초안</Badge>}
+            {!path && <DeleteButton kind="draft" draft={draft} onDeleted={() => setRemoved(prev => [...prev, draft.id])} />}
+          </div>
         </li>
       })}
     </ul>
@@ -134,7 +142,7 @@ function PublishedArticles() {
   const visible = posts.filter(post => (language === "all" || language === post.language) &&
     [post.title, post.slug, post.series].some(field => field?.toLowerCase().includes(needle)))
   return <section className="mt-10" aria-labelledby="published-title">
-    <h2 id="published-title" className="text-xl font-bold tracking-tight">기존 글 수정</h2>
+    <h2 id="published-title" className="text-xl font-bold tracking-tight">기존 글 수정 및 삭제</h2>
     <div className="my-4 flex gap-2">
       <Input type="search" aria-label="기존 글 검색" placeholder="제목, 주소, 시리즈로 검색"
         value={query} onChange={event => setQuery(event.target.value)} />
@@ -150,9 +158,12 @@ function PublishedArticles() {
           <AppLink to={postPath(post.slug, post.language)} className="line-clamp-2 font-medium hover:underline">{post.title}</AppLink>
           <p className="mt-1 text-xs text-muted-foreground">{post.language.toUpperCase()} · {post.date}</p>
         </div>
-        <Button asChild size="sm" variant="outline">
-          <AppLink to={editPath(post)} aria-label={`${post.language.toUpperCase()} ${post.title} 수정하기`}>수정하기</AppLink>
-        </Button>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button asChild size="sm" variant="outline">
+            <AppLink to={editPath(post)} aria-label={`${post.language.toUpperCase()} ${post.title} 수정하기`}>수정하기</AppLink>
+          </Button>
+          <DeleteButton kind="post" post={post} />
+        </div>
       </li>)}
     </ul>
   </section>

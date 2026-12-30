@@ -4,7 +4,7 @@ import { assertValidPostDates } from "@/lib/post-dates"
 import { parseFrontmatter } from "@/lib/post-frontmatter"
 import { getReadingMinutes } from "@/lib/reading-time"
 import { createRetryableLoader } from "@/lib/async-loader"
-import type { LocalPost } from "@/types/writer"
+import type { LocalEntry } from "@/types/writer"
 
 const postFiles = import.meta.glob("/content/posts/*/*.md", {
   query: "?post-meta",
@@ -19,9 +19,16 @@ const postBodies = import.meta.glob("/content/posts/*/*.md", {
 
 const contentCache = new Map<string, string>()
 const localSearch: Record<Language, Record<string, string>> = { ko: {}, en: {} }
-export function seedLocalPosts(posts: LocalPost[]) {
-  for (const { slug, raw, language } of posts) {
+export function seedLocalPosts(posts: LocalEntry[]) {
+  for (const post of posts) {
+    const { slug, language } = post
     const path = postKey(slug, language)
+    if ("deleted" in post) {
+      delete postFiles[path]
+      contentCache.delete(path)
+      continue
+    }
+    const { raw } = post
     postFiles[path] = raw
     contentCache.set(path, raw)
     localSearch[language][slug] = parseFrontmatter(raw).content.toLowerCase()

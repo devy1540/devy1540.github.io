@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { createHash } from "node:crypto"
-import { publishPost } from "./github.ts"
+import { deletePost, publishPost } from "./github.ts"
 
 const repo = "devy1540/devy1540.github.io"
 const draft = { id: "081c2ead-e1b0-4aa5-a705-fdd6229ad8b3", revision: 1, slug: "my-post" }
@@ -38,7 +38,8 @@ function github(t, filename = path) {
     if (route.startsWith("/commits/")) return Response.json(commits.get(route.slice("/commits/".length)))
     if (route === "/contents/" + filename) {
       const oid = blobs.get(parsed.searchParams.get("ref"))
-      return oid ? Response.json({ sha: oid, type: "file" }) : missing()
+      const content = Buffer.from('---\ntitle: "원문"\ndate: "2025-01-01"\n---\n\n본문').toString("base64")
+      return oid ? Response.json({ sha: oid, type: "file", path: filename, encoding: "base64", content }) : missing()
     }
     if (route.startsWith("/git/ref/heads/")) {
       const oid = refs.get(route.slice("/git/ref/heads/".length))
@@ -47,10 +48,12 @@ function github(t, filename = path) {
     if (route === "/git/trees") return write({ sha: "new-tree" })
     if (route === "/git/commits") {
       const oid = "commit" + commits.size
-      const payload = writes.at(-1).body.tree[0].content
-      const blob = createHash("sha1").update(`blob ${Buffer.byteLength(payload)}\0${payload}`).digest("hex")
-      const status = blobs.has(state.main) ? "modified" : "added"
-      commits.set(oid, { parents: [{ sha: state.main }], files: [{ filename: writes.at(-1).body.tree[0].path, sha: blob, status }] })
+      const entry = writes.at(-1).body.tree[0]
+      const payload = entry.content
+      const blob = entry.sha === null ? blobs.get(state.main)
+        : createHash("sha1").update(`blob ${Buffer.byteLength(payload)}\0${payload}`).digest("hex")
+      const status = entry.sha === null ? "removed" : blobs.has(state.main) ? "modified" : "added"
+      commits.set(oid, { parents: [{ sha: state.main }], files: [{ filename: entry.path, sha: blob, status }] })
       return write({ sha: oid })
     }
     if (route === "/git/refs") {
@@ -192,6 +195,27 @@ test("변경된 경로, 예상하지 않은 브랜치와 PR 취소 이후의 외
 })
 
 for (const language of ["ko", "en"]) {
+  test(`${language} 글만 삭제하는 PR을 생성하고 재요청해도 같은 PR을 반환한다`, async t => {
+    const filename = `content/posts/${language}/my-post.md`
+    const state = github(t, filename)
+    const target = { language, slug: draft.slug, sha }
+    state.blobs.set(state.main, "a".repeat(40))
+    await assert.rejects(deletePost(token, target), /원문이 변경/)
+    await assert.rejects(deletePost(token, { ...target, slug: "../other" }), /글 주소/)
+    assert.equal(state.writes.length, 0)
+    state.blobs.set(state.main, sha)
+    const result = await deletePost(token, target)
+    assert.ok(result.autoMerge)
+    assert.deepEqual(state.writes[0].body.tree, [{ path: filename, mode: "100644", type: "blob", sha: null }])
+    assert.equal(state.writes[3].body.base, "main")
+    assert.match(state.writes[3].body.title, /글 삭제$/)
+    assert.equal(state.writes[4].body.variables.input.expectedHeadOid, state.pulls[0].head.sha)
+    assert.deepEqual(await deletePost(token, target), result)
+    assert.equal(state.pulls.length, 1)
+    state.commits.get("commit0").files.push({ filename: "unrelated.md", status: "removed" })
+    await assert.rejects(deletePost(token, target), /변경 내용/)
+  })
+
   test(`기존 ${language} 글의 첫 수정과 후속 발행은 원래 언어와 경로를 사용한다`, async t => {
     const filename = `content/posts/${language}/my-post.md`
     const state = github(t, filename)

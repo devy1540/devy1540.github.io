@@ -1,14 +1,14 @@
 import { createHash, randomUUID } from "node:crypto"
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs"
 import type { IncomingMessage } from "node:http"
 import { homedir } from "node:os"
 import { join, resolve, sep } from "node:path"
 import { isDeepStrictEqual } from "node:util"
 import type { Plugin } from "vite"
 import type { ArticleRef, LocalPost, WriterDraft } from "../src/types/writer"
-import { articleRef, assertOriginal, importArticle, uuid, slugPattern, WriterError, validDraft, renderPost } from "./writer-data.ts"
+import { articleRef, assertOriginal, deletionTarget, draftDeletion, importArticle, postDeletion, uuid, slugPattern, WriterError, validDraft, renderPost } from "./writer-data.ts"
 import { checkCliOwner, githubCli } from "./github-cli.ts"
-import { publishPost, readArticle } from "../worker/github.ts"
+import { deletePost, publishPost, readArticle } from "../worker/github.ts"
 
 async function readBody(req: IncomingMessage): Promise<unknown> {
   let text = ""
@@ -33,7 +33,9 @@ function openStore(root: string, github: boolean) {
   if (dir === root || dir.startsWith(root + sep)) throw new Error("초안 폴더는 저장소 밖에 두세요.")
   const drafts = join(dir, "drafts")
   const posts = join(dir, "posts")
-  for (const folder of [drafts, posts]) mkdirSync(folder, { recursive: true, mode: 0o700 })
+  const hidden = join(dir, "hidden")
+  const marker = (ref: ArticleRef) => join(hidden, ref.language + "." + ref.slug)
+  for (const folder of [drafts, posts, hidden]) mkdirSync(folder, { recursive: true, mode: 0o700 })
 
   function read(id: string): WriterDraft {
     const value: unknown = JSON.parse(readFileSync(join(drafts, id + ".json"), "utf8"))
@@ -51,16 +53,43 @@ function openStore(root: string, github: boolean) {
     })
   }
   const list = () => readdirSync(drafts).filter(name => name.endsWith(".json") && uuid.test(name.slice(0, -5))).map(name => read(name.slice(0, -5)))
-  function readLocal({ language, slug }: ArticleRef) {
-    const path = join(root, "content/posts", language, slug + ".md")
+  function readLocal({ language, slug }: ArticleRef, overlay = false) {
+    const local = join(posts, (language === "en" ? "en." : "") + slug + ".md")
+    const path = overlay && existsSync(local) ? local : join(root, "content/posts", language, slug + ".md")
+    if (overlay && existsSync(marker({ language, slug }))) throw new WriterError(404, "이미 삭제한 글입니다.")
     if (!existsSync(path)) throw new WriterError(404, "원문 파일을 찾지 못했습니다.")
     const raw = readFileSync(path, "utf8")
     return importArticle({ language, slug }, raw, createHash("sha256").update(raw).digest("hex"))
   }
   return {
     dir,
-    published,
+    published: () => [...published(), ...readdirSync(hidden).filter(name => /^(ko|en)\.[a-z0-9-]+$/.test(name))
+      .map(name => ({ deleted: true, language: name.slice(0, 2), slug: name.slice(3) }))],
     list,
+    async previewDelete(ref: ArticleRef) {
+      return deletionTarget(github ? await readArticle(githubCli, ref) : readLocal(ref, true))
+    },
+    async deletePost(input: unknown) {
+      const target = postDeletion(input)
+      if (github) return deletePost(githubCli, target)
+      const current = deletionTarget(readLocal(target, true))
+      if (target.sha !== current.sha) throw new WriterError(409, "원문이 변경됐습니다. 다시 확인해 주세요.")
+      // 테스트 서버는 저장소 파일을 건드리지 않고 로컬 목록에서만 숨긴다.
+      replaceFile(marker(target), "")
+      return { deleted: true }
+    },
+    deleteDraft(input: unknown) {
+      const { id, revision } = draftDeletion(input)
+      const path = join(drafts, id + ".json")
+      if (publishing.has(id) || !existsSync(path) || read(id).revision !== revision) {
+        throw new WriterError(409, "초안이 변경되었거나 발행 중입니다. 목록을 새로고침해 주세요.")
+      }
+      if (!github && published().some(post => post.id === id && !existsSync(marker(post)))) {
+        throw new WriterError(409, "로컬 발행본을 먼저 삭제해 주세요.")
+      }
+      unlinkSync(path)
+      return { deleted: true }
+    },
     async edit(ref: ArticleRef) {
       const find = () => list().find(d => (d.source?.language ?? "ko") === ref.language &&
         (d.source?.slug ?? d.publication?.slug) === ref.slug)
@@ -111,6 +140,8 @@ function openStore(root: string, github: boolean) {
       if (local.some(p => p.id === d.id && p.slug !== slug)) throw new WriterError(409, "이미 발행한 글의 주소는 변경할 수 없습니다.")
       const prefix = language === "en" ? "en." : ""
       replaceFile(join(posts, prefix + slug + ".md"), renderPost(d, true))
+      const hiddenPath = marker({ language, slug })
+      if (existsSync(hiddenPath)) unlinkSync(hiddenPath)
       return `${language === "en" ? "/en" : ""}/posts/${slug}/`
     },
   }
@@ -167,13 +198,14 @@ export function localWriterPlugin(): Plugin {
           if (github) await checkCliOwner()
           if (req.method === "GET" && req.url === "/drafts") res.end(JSON.stringify(store.list()))
           else if (req.method === "GET" && req.url === "/posts") res.end(JSON.stringify(store.published()))
-          else if (req.method === "POST" && (req.url === "/save" || req.url === "/publish" || req.url === "/edit")) {
+          else if (req.method === "POST") {
             if (req.headers.origin !== origin || req.headers["content-type"] !== "application/json") throw new WriterError(403, "잘못된 요청입니다.")
             const draft = await readBody(req)
-            if (req.url === "/edit") {
-              res.end(JSON.stringify(await store.edit(articleRef(draft))))
-              return
-            }
+            if (req.url === "/delete-preview") return void res.end(JSON.stringify(await store.previewDelete(articleRef(draft))))
+            if (req.url === "/delete-post") return void res.end(JSON.stringify(await store.deletePost(draft)))
+            if (req.url === "/delete-draft") return void res.end(JSON.stringify(store.deleteDraft(draft)))
+            if (req.url === "/edit") return void res.end(JSON.stringify(await store.edit(articleRef(draft))))
+            if (req.url !== "/save" && req.url !== "/publish") throw new WriterError(404, "요청한 경로가 없습니다.")
             if (!validDraft(draft)) throw new WriterError(400, "글의 형식이나 길이를 확인해 주세요.")
             res.end(JSON.stringify(await store.write(draft, req.url === "/publish")))
           } else throw new WriterError(404, "요청한 경로가 없습니다.")

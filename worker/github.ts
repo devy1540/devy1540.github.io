@@ -56,11 +56,11 @@ function postPath(ref: ArticleRef) {
   return `content/posts/${language}/${slug}.md`
 }
 
-export async function readArticle(token: GitHubAccess, ref: ArticleRef) {
+export async function readArticle(token: GitHubAccess, ref: ArticleRef, version = "main") {
   const api = typeof token === "string" ? client(token) : token
   const path = postPath(ref)
   const file = await api<{ type: string; path: string; sha: string; encoding: string; content: string } | null>(
-    `/contents/${path}?ref=main`, undefined, 404,
+    `/contents/${path}?ref=${encodeURIComponent(version)}`, undefined, 404,
   )
   if (!file) throw new WriterError(404, "GitHub에서 글을 찾지 못했습니다.")
   if (file.path !== path || file.type !== "file" || !/^[a-f0-9]{40}$/.test(file.sha) || file.encoding !== "base64") {
@@ -78,6 +78,46 @@ interface MergeResult {
   data?: { enablePullRequestAutoMerge?: { pullRequest: { merged: boolean; autoMergeRequest: unknown } } }
 }
 
+type GitHubApi = ReturnType<typeof client>
+type MainCommit = { sha: string; commit: { tree: { sha: string } } }
+
+function validatePull(pr: Pull, expectedRef?: string) {
+  if (pr.base.ref !== "main" || pr.head.repo?.full_name !== repository ||
+    (expectedRef && pr.head.ref !== expectedRef) || !/^writer\/[a-f0-9]{64}$/.test(pr.head.ref)) {
+    throw new WriterError(409, "발행 PR의 대상 저장소 또는 브랜치가 일치하지 않습니다.")
+  }
+}
+
+async function fileAt(api: GitHubApi, path: string, ref: string) {
+  const file = await api<{ sha: string; type: string } | null>(`/contents/${path}?ref=${ref}`, undefined, 404)
+  if (file && (file.type !== "file" || !file.sha)) {
+    throw new WriterError(409, "글 주소에 일반 파일이 아닌 항목이 있습니다.")
+  }
+  return file
+}
+
+export async function deletePost(token: GitHubAccess, request: ArticleRef & { sha: string }): Promise<Publication> {
+  const api = typeof token === "string" ? client(token) : token
+  const path = postPath(request)
+  const { slug, language, sha } = request
+  const main = await api<MainCommit>("/commits/main")
+  // 확인 창 이후 변경된 글이나 비공개로 전환된 글을 삭제하지 않는다.
+  const current = await readArticle(api, request, main.sha)
+  if (current.source?.sha !== sha) throw new WriterError(409, "원문이 변경됐습니다. 다시 열어 내용을 확인해 주세요.")
+
+  const branch = `writer/${await digest("SHA-256", "delete:" + path + ":" + sha)}`
+  const pulls = await api<Pull[]>(`/pulls?state=open&base=main&head=devy1540:${branch}`)
+  const pull = pulls[0]
+  if (pull) {
+    validatePull(pull, branch)
+    if (pulls.length !== 1 || pull.state !== "open") throw new WriterError(409, "기존 삭제 PR을 확인해 주세요.")
+  }
+  return submitChange(api, {
+    path, slug, branch, main, pull, sha, previous: sha, change: { kind: "removed" },
+    title: `docs(blog): ${language} ${slug} 글 삭제`,
+  })
+}
+
 export async function publishPost(token: GitHubAccess, draft: WriterDraft, raw: string): Promise<Publication> {
   const { id, slug, revision, publication } = draft
   if (!slugPattern.test(slug) || !Number.isSafeInteger(revision) || revision < 0) {
@@ -93,20 +133,6 @@ export async function publishPost(token: GitHubAccess, draft: WriterDraft, raw: 
   const sha = await digest("SHA-1", `blob ${encoder.encode(raw).length}\0${raw}`)
   const title = `docs(blog): ${slug} 글 ${publication || draft.source ? "수정" : "발행"}`
 
-  function validatePull(pr: Pull, expectedRef?: string) {
-    if (pr.base.ref !== "main" || pr.head.repo?.full_name !== repository ||
-      (expectedRef && pr.head.ref !== expectedRef) || !/^writer\/[a-f0-9]{64}$/.test(pr.head.ref)) {
-      throw new WriterError(409, "발행 PR의 대상 저장소 또는 브랜치가 일치하지 않습니다.")
-    }
-  }
-
-  async function blob(ref: string) {
-    const file = await api<{ sha: string; type: string } | null>(`/contents/${path}?ref=${ref}`, undefined, 404)
-    if (file && (file.type !== "file" || !file.sha)) {
-      throw new WriterError(409, "글 주소에 일반 파일이 아닌 항목이 있습니다.")
-    }
-    return file
-  }
   let expected = publication?.sha ?? draft.source?.sha
   const pulls = await api<Pull[]>(`/pulls?state=all&base=main&head=devy1540:${branch}`)
   if (pulls.length > 1) throw new WriterError(409, "발행 PR이 여러 개입니다. GitHub에서 확인해 주세요.")
@@ -130,13 +156,13 @@ export async function publishPost(token: GitHubAccess, draft: WriterDraft, raw: 
         file.sha !== publication.sha || !["added", "modified"].includes(file.status)) {
         throw new WriterError(409, "닫힌 PR의 원래 글을 확인하지 못했습니다. GitHub에서 확인해 주세요.")
       }
-      expected = (await blob(parent.sha))?.sha
+      expected = (await fileAt(api, path, parent.sha))?.sha
     } else if (!previous.merged_at && publication.sha !== sha) {
       throw new WriterError(409, "이전 발행 PR이 아직 열려 있습니다. 병합이 끝난 후 다시 발행해 주세요.")
     } else if (publication.sha === sha) pull = previous
   }
-  const main = await api<{ sha: string; commit: { tree: { sha: string } } }>("/commits/main")
-  const current = await blob(main.sha)
+  const main = await api<MainCommit>("/commits/main")
+  const current = await fileAt(api, path, main.sha)
   if (pull?.merged_at && current?.sha === sha) {
     return { slug, sha, url: pullPrefix + pull.number, merged: true, autoMerge: false }
   }
@@ -152,13 +178,35 @@ export async function publishPost(token: GitHubAccess, draft: WriterDraft, raw: 
   }
   if (pull?.merged_at) throw new WriterError(409, "이미 병합한 버전과 내용이 다릅니다. 초안을 다시 저장해 주세요.")
 
+  return submitChange(api, {
+    path, slug, branch, main, pull, title, sha, previous: current?.sha,
+    change: { kind: current ? "modified" : "added", raw },
+  })
+}
+
+interface PostChange {
+  path: string
+  slug: string
+  branch: string
+  main: MainCommit
+  pull?: Pull
+  title: string
+  sha: string
+  previous?: string
+  change: { kind: "removed" } | { kind: "added" | "modified"; raw: string }
+}
+
+async function submitChange(api: GitHubApi, input: PostChange): Promise<Publication> {
+  const { path, slug, branch, main, title, sha, previous, change } = input
+  let { pull } = input
+  const remove = change.kind === "removed"
   // 완성된 커밋에만 새 브랜치를 연결한다. 중단 후 재시도 시 기존 브랜치를 덮어쓰지 않는다.
   async function createBranch() {
     const ref = await api<{ object: { sha: string } } | null>(`/git/ref/heads/${branch}`, undefined, 404)
     if (ref) return ref.object.sha
     const tree = await api<{ sha: string }>("/git/trees", {
       base_tree: main.commit.tree.sha,
-      tree: [{ path, mode: "100644", type: "blob", content: raw }],
+      tree: [{ path, mode: "100644", type: "blob", ...(remove ? { sha: null } : { content: change.raw }) }],
     })
     const commit = await api<{ sha: string }>("/git/commits", {
       message: title, tree: tree.sha, parents: [main.sha],
@@ -172,17 +220,17 @@ export async function publishPost(token: GitHubAccess, draft: WriterDraft, raw: 
     `/compare/${main.sha}...${head}`,
   )
   const file = diff.files[0]
-  if (diff.ahead_by !== 1 || diff.files.length !== 1 || file?.filename !== path || file.sha !== sha ||
-    file.status !== (current ? "modified" : "added")) {
-    throw new WriterError(409, "발행 브랜치의 변경 내용이 초안과 다릅니다. GitHub에서 확인해 주세요.")
+  if (diff.ahead_by !== 1 || diff.files.length !== 1 || file?.filename !== path || file.status !== change.kind ||
+    (!remove && file.sha !== sha)) {
+    throw new WriterError(409, "브랜치의 변경 내용이 요청과 다릅니다. GitHub에서 확인해 주세요.")
   }
-  if (diff.merge_base_commit.sha !== main.sha && current?.sha !== (await blob(diff.merge_base_commit.sha))?.sha) {
-    throw new WriterError(409, "발행 요청 후 GitHub에서 글이 변경되었습니다. GitHub에서 확인해 주세요.")
+  if (diff.merge_base_commit.sha !== main.sha && previous !== (await fileAt(api, path, diff.merge_base_commit.sha))?.sha) {
+    throw new WriterError(409, "요청 후 GitHub에서 글이 변경되었습니다. GitHub에서 확인해 주세요.")
   }
   if (!pull) {
     pull = await api<Pull>("/pulls", {
       head: branch, base: "main", title,
-      body: `## 목적\n블로그 글을 반영합니다.\n\n## 내용(의도 포함)\n\`${path}\` 파일에 발행할 글을 저장합니다.\n\n## 성공기준\n- 글 파일 하나만 변경됩니다.\n- 필수 ci 검사를 통과합니다.`,
+      body: `## 목적\n블로그 글을 ${remove ? "삭제" : "반영"}합니다.\n\n## 내용(의도 포함)\n\`${path}\` ${remove ? "파일만 삭제하고 다른 언어의 글과 초안은 유지합니다." : "파일에 발행할 글을 저장합니다."}\n\n## 성공기준\n- 글 파일 하나만 변경됩니다.\n- 필수 ci 검사를 통과합니다.`,
     })
     validatePull(pull, branch)
     if (pull.head.sha !== head) throw new WriterError(409, "발행 도중 브랜치가 변경되었습니다. GitHub에서 확인해 주세요.")
