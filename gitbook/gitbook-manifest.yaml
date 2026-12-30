@@ -1,0 +1,15 @@
+name: devy-archive-storybook
+title: Devy Storybook
+description: Devy Design System 문서에 블로그의 Storybook 예시를 표시합니다.
+organization: devy-archive
+visibility: private
+target: space
+scopes: []
+script: ./index.ts
+blocks:
+  - id: devy-story
+    title: Devy Storybook
+    description: 스토리 ID로 컴포넌트 예시를 표시합니다.
+    markdown:
+      codeblock: devystory
+      body: story

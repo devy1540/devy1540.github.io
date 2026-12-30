@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2023", "DOM", "WebWorker"],
+    "types": [],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "tsBuildInfoFile": "../node_modules/.cache/tsconfig.gitbook.tsbuildinfo"
+  },
+  "include": ["*.ts"]
+}

@@ -2,7 +2,9 @@
 
 글을 그리드로 탐색할 때 제목과 설명을 위에, 태그를 아래에 둡니다. 제목과 설명은 각각 두 줄까지 보입니다.
 
-{% embed url="https://dev.devy.dev/design-system/card/" %}
+```devystory
+components-card--article
+```
 
 [Storybook에서 카드 확인](https://dev.devy.dev/storybook/?path=/story/components-card--article)
 

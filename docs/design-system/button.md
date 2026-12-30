@@ -2,7 +2,9 @@
 
 홈의 ‘글 목록 보기’는 기본 버튼으로 강조하고 옆의 ‘소개’는 테두리만 표시합니다. 아래에서 모양, 크기, 비활성 상태와 문구를 바꿔 보세요.
 
-{% embed url="https://dev.devy.dev/design-system/button/" %}
+```devystory
+components-button--playground
+```
 
 [Storybook에서 버튼 조작](https://dev.devy.dev/storybook/?path=/story/components-button--playground)
 

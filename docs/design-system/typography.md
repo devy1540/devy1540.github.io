@@ -2,7 +2,9 @@
 
 한글 본문은 Pretendard, 코드는 JetBrains Mono를 우선 사용합니다. 설치되지 않은 글꼴은 시스템 글꼴로 대체합니다.
 
-{% embed url="https://dev.devy.dev/design-system/typography/" %}
+```devystory
+foundations-design--typography
+```
 
 [Storybook에서 글자와 코드 블록 확인](https://dev.devy.dev/storybook/?path=/story/foundations-design--typography)
 

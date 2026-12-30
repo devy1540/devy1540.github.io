@@ -2,7 +2,9 @@
 
 아이콘과 글자는 8px, 홈의 두 버튼은 12px, 글 카드 사이는 16px로 띄웁니다. 같은 동작에 속할수록 간격을 좁힙니다.
 
-{% embed url="https://dev.devy.dev/design-system/spacing/" %}
+```devystory
+foundations-design--spacing
+```
 
 [Storybook에서 간격 확인](https://dev.devy.dev/storybook/?path=/story/foundations-design--spacing)
 
