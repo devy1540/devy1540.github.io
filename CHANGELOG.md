@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.0](https://github.com/devy1540/devy1540.github.io/compare/v1.42.1...v1.43.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **admin:** 블로그 기본 정보와 검색·공유 설정 편집 및 미리보기 추가 ([#294](https://github.com/devy1540/devy1540.github.io/issues/294)) ([7101eed](https://github.com/devy1540/devy1540.github.io/commit/7101eeda1ebfd0d73f8dca3aa31ad802fbb83b39))
+
 ## [1.42.1](https://github.com/devy1540/devy1540.github.io/compare/v1.42.0...v1.42.1) (2026-12-30)
 
 
