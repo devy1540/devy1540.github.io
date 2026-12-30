@@ -3,6 +3,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs"
 import { createElement as h } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import Markdown from "react-markdown"
+import { storyPath } from "../gitbook/story.ts"
 import { SITE } from "../src/lib/seo.ts"
 
 const docs = "docs/design-system"
@@ -42,17 +43,15 @@ for (const [, label, slug] of pages) {
     assert(entry?.type === "story", "Unknown story in " + slug + ": " + link)
   }
 
-  const [before, embed, after] = source.split(/{% embed url="([^"]+)" %}/)
+  const [before, story, after, extra] = source.split(/^```devystory\r?\n([^\r\n]+)\r?\n```\s*$/gm)
   const title = label + " · Devy Design System"
   const canonical = SITE.url + path
   mkdirSync(folder, { recursive: true })
   let frame, discovery
   if (slug !== "README") {
-    assert.equal(embed, canonical, "Invalid GitBook embed URL in " + slug)
-    assert(storyLinks.length && !after.includes("{% embed"), "Expected one example in " + slug)
-    const id = storyLinks[0].slice(book.length)
-    const panel = id.startsWith("foundations-") || id.startsWith("components-card--") ? "0" : "bottom"
-    const src = "/storybook/?path=/story/" + id + "&singleStory=true&shortcuts=false&panel=" + panel
+    const src = storyPath(story)
+    assert(src && extra === undefined, "Expected one devystory example in " + slug)
+    assert.equal(storyLinks[0], book + story.trim(), "Mismatched Storybook link in " + slug)
     const props = { title: label + " · Storybook", width: "100%", height: 580 }
     frame = h("iframe", { ...props, src })
     discovery = h("link", { rel: "alternate", type: "application/json+oembed", href: canonical + "oembed.json", title })
@@ -73,7 +72,9 @@ for (const [, label, slug] of pages) {
     h("body", null,
       h("header", null,
         h("a", { href: "/design-system/" }, h("strong", null, "Devy"), " Design System"),
-        h("a", { href: "/storybook/" }, "Storybook ↗")),
+        h("div", null,
+          h("a", { href: "https://devy-archive.gitbook.io/design-system" }, "GitBook ↗"),
+          h("a", { href: "/storybook/" }, "Storybook ↗"))),
       h("div", { className: "layout" },
         h("nav", { "aria-label": "디자인 가이드" }, markdown(summary.replace(/^# .+$/m, ""), slug)),
         h("main", null, markdown(before, slug), frame, after && markdown(after, slug)))))

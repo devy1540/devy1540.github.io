@@ -2,7 +2,9 @@
 
 태그와 시리즈의 제목, 전체 개수, 선택 상태를 같은 순서로 표시합니다. 선택된 항목이 없으면 배지를 생략합니다.
 
-{% embed url="https://dev.devy.dev/design-system/collection-header/" %}
+```devystory
+patterns-collectionheader--tags
+```
 
 [Storybook에서 제목 조작](https://dev.devy.dev/storybook/?path=/story/patterns-collectionheader--tags)
 

@@ -20,7 +20,7 @@
     "test:seo": "node --test scripts/seo.test.mjs scripts/seo-metadata.test.mjs",
     "test:sitemap-lastmod": "node --test scripts/sitemap-lastmod.test.mjs",
     "test:analytics": "node --test scripts/analytics.test.mjs",
-    "test:rendering": "node --test scripts/rendering.test.mjs",
+    "test:rendering": "node --test scripts/rendering.test.mjs scripts/storybook-embeds.test.mjs",
     "test:browser": "playwright test"
   },
   "dependencies": {
@@ -51,7 +51,9 @@
     "tw-animate-css": "^1.4.0"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260702.1",
     "@eslint/js": "^9.33.0",
+    "@gitbook/runtime": "0.26.1",
     "@playwright/test": "^1.63.0",
     "@storybook/react-vite": "10.6.11",
     "@tailwindcss/postcss": "^4.1.12",

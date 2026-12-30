@@ -2,7 +2,9 @@
 
 글에 붙은 기술 태그는 보조 색상으로, 현재 선택한 필터는 테두리로 표시합니다.
 
-{% embed url="https://dev.devy.dev/design-system/badge/" %}
+```devystory
+components-badge--playground
+```
 
 [Storybook에서 배지 조작](https://dev.devy.dev/storybook/?path=/story/components-badge--playground)
 

@@ -33,7 +33,7 @@ Devy Archive는 단순한 SPA가 아니라, GitHub Pages에서 안정적으로 �
 
 ## Devy Design System
 
-[디자인 가이드](https://dev.devy.dev/design-system/) · [Storybook](https://dev.devy.dev/storybook/) · [GitBook 연동과 운영](docs/design-system-operations.md)
+[GitBook](https://devy-archive.gitbook.io/design-system) · [디자인 가이드](https://dev.devy.dev/design-system/) · [Storybook](https://dev.devy.dev/storybook/) · [GitBook 연동과 운영](docs/design-system-operations.md)
 
 `pnpm storybook`으로 컴포넌트를 개발합니다. `pnpm build:pages`와 `pnpm preview`로 블로그 및 문서 속 예시를 함께 확인합니다.
 

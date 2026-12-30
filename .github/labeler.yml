@@ -49,6 +49,7 @@
           - "src/index.css"
           - ".storybook/**"
           - "design-system/**"
+          - "gitbook/**"
           - "docs/design-system/**"
           - "gitbook-docs.yaml"
           - "src/components/ui/**"

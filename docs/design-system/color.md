@@ -2,7 +2,9 @@
 
 본문은 `foreground`, 날짜와 조회수는 `muted-foreground`로 구분합니다. 주요 행동에는 `primary`와 `primary-foreground`를 함께 씁니다.
 
-{% embed url="https://dev.devy.dev/design-system/color/" %}
+```devystory
+foundations-design--color
+```
 
 [Storybook에서 색상 확인](https://dev.devy.dev/storybook/?path=/story/foundations-design--color)
 
