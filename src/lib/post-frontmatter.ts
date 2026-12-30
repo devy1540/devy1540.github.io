@@ -22,15 +22,18 @@ export function parseFrontmatter(raw: string): {
       value.startsWith('"') &&
       value.endsWith('"')
     ) {
-      value = value.slice(1, -1)
-    }
-
-    // Parse YAML-style arrays: ["a", "b"]
-    if (typeof value === "string" && value.startsWith("[")) {
+      const quoted = value
       try {
-        value = JSON.parse(value.replace(/'/g, '"'))
+        value = JSON.parse(quoted)
       } catch {
-        // keep as string
+        value = quoted.slice(1, -1)
+      }
+    } else if (typeof value === "string" && value.startsWith("[")) {
+      const array = value
+      try {
+        value = JSON.parse(array)
+      } catch {
+        try { value = JSON.parse(array.replace(/'/g, '"')) } catch { value = array }
       }
     }
 

@@ -1,0 +1,90 @@
+import { useEffect, useState } from "react"
+import { useSearchParams } from "react-router-dom"
+import { PenLine } from "lucide-react"
+import { AppLink } from "@/components/AppLink"
+import { PageContainer } from "@/components/PageContainer"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { useAppNavigate } from "@/hooks/useAppNavigate"
+import { useMetaTags } from "@/hooks/useMetaTags"
+import { listDrafts, localPublications, type WriterDraft } from "@/lib/admin/writer"
+import { WriterPage } from "./WriterPage"
+
+function useDrafts() {
+  const [data, setData] = useState<WriterDraft[] | string>()
+  useEffect(() => {
+    let active = true
+    listDrafts().then(drafts => {
+      if (active) setData(drafts)
+    }).catch((error: unknown) => {
+      if (active) setData(error instanceof Error ? error.message : "초안을 불러오지 못했습니다.")
+    })
+    return () => { active = false }
+  }, [])
+  return data
+}
+
+function AccessStatus({ error }: { error?: string }) {
+  return <PageContainer variant="article">
+    {error ? <>
+      <h1 className="mb-3 text-xl font-bold">글쓰기 권한을 확인해 주세요</h1>
+      <p role="alert">{error}</p>
+      <p className="mt-3 text-sm text-muted-foreground">이 Mac의 <code>~/.local/share/devy-writer/login.txt</code>에 있는 일회용 주소를 열어 주세요.</p>
+    </> : <p role="status">초안을 불러오는 중…</p>}
+  </PageContainer>
+}
+
+export function OpenWriter() {
+  const [params] = useSearchParams()
+  const navigate = useAppNavigate()
+  const id = params.get("id")
+  const [newId] = useState(() => crypto.randomUUID())
+  useEffect(() => {
+    if (!id) {
+      void navigate(`/admin/write/?id=${newId}`, { replace: true, viewTransition: false })
+    }
+  }, [id, navigate, newId])
+  if (!id) return null
+  if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)) {
+    return <AppLink to="/admin/">잘못된 글 주소입니다. 목록으로 돌아가기</AppLink>
+  }
+  return <OpenDraft key={id} id={id} />
+}
+
+function OpenDraft({ id }: { id: string }) {
+  const drafts = useDrafts()
+  if (!Array.isArray(drafts)) return <AccessStatus error={drafts} />
+  const initial = drafts.find(draft => draft.id === id) ?? {
+    id, revision: 0, title: "", date: new Date().toISOString().slice(0, 10),
+    tags: [], markdown: "", slug: "", description: "",
+  }
+  return <WriterPage initial={initial} />
+}
+
+export function DraftList() {
+  useMetaTags({ title: "로컬 글 관리", noindex: true })
+  const drafts = useDrafts()
+  if (!Array.isArray(drafts)) return <AccessStatus error={drafts} />
+  const published = new Map(Array.from(localPublications, ([slug, id]) => [id, slug]))
+  return <PageContainer variant="article">
+    <div className="flex items-center justify-between gap-2">
+      <h1 className="text-2xl font-bold tracking-tight">내 글</h1>
+      <Button asChild size="sm"><AppLink to="/admin/write/"><PenLine />새 글 쓰기</AppLink></Button>
+    </div>
+    <p className="mt-2 mb-6 text-sm text-muted-foreground">이 컴퓨터에 저장한 글입니다. 로컬 발행본은 GitHub에 올라가지 않습니다.</p>
+    <ul className="divide-y border-y">
+      {drafts.sort((a, b) => b.date.localeCompare(a.date)).map(draft => {
+        const slug = published.get(draft.id)
+        return <li key={draft.id} className="flex items-center justify-between gap-3 py-4">
+          <AppLink className="min-w-0 hover:underline" to={`/admin/write/?id=${draft.id}`}>
+            <div className="truncate font-medium">{draft.title || "제목 없는 글"}</div>
+            <time className="text-sm text-muted-foreground">{draft.date}</time>
+          </AppLink>
+          {slug ? <Button asChild variant="outline" size="sm"><AppLink to={`/posts/${slug}/`}>발행본 보기</AppLink></Button>
+            : <Badge variant="secondary">비공개 초안</Badge>}
+        </li>
+      })}
+    </ul>
+    {!drafts.length && <p className="py-12 text-center text-muted-foreground">아직 저장한 글이 없습니다.</p>}
+  </PageContainer>
+}

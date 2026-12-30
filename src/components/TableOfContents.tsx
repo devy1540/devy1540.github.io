@@ -7,7 +7,7 @@ import { useT } from "@/i18n"
 
 interface TocItem { id: string; text: string; level: number }
 
-export function TableOfContents({ containerSelector = ".prose" }: { containerSelector?: string }) {
+export function TableOfContents({ containerSelector = ".prose", live = false }: { containerSelector?: string; live?: boolean }) {
   const [headings, setHeadings] = useState<TocItem[]>([])
   const [activeId, setActiveId] = useState("")
   const [open, setOpen] = useState(false)
@@ -18,14 +18,23 @@ export function TableOfContents({ containerSelector = ".prose" }: { containerSel
   const t = useT()
 
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
+    const refresh = () => {
       const container = document.querySelector(containerSelector)
-      setHeadings(Array.from(container?.querySelectorAll("h2[id], h3[id]") ?? []).map(el => ({
+      const next = Array.from(container?.querySelectorAll("h2[id], h3[id]") ?? []).map(el => ({
         id: el.id, text: el.getAttribute("data-toc-label") ?? el.textContent ?? "", level: Number(el.tagName[1]),
-      })))
+      }))
+      setHeadings(prev => prev.length === next.length && prev.every((h, i) =>
+        h.id === next[i]?.id && h.text === next[i]?.text && h.level === next[i]?.level) ? prev : next)
+    }
+    let frame = requestAnimationFrame(refresh)
+    const article = live && document.querySelector(".post-article-centered")
+    const observer = new MutationObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(refresh)
     })
-    return () => cancelAnimationFrame(frame)
-  }, [containerSelector])
+    if (article) observer.observe(article, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["id"] })
+    return () => { observer.disconnect(); cancelAnimationFrame(frame) }
+  }, [containerSelector, live])
 
   useEffect(() => {
     if (!headings.length) return

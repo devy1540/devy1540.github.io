@@ -25,6 +25,7 @@ import { LanguageToggle } from "@/components/LanguageToggle"
 import { SidebarInfoMenu } from "@/components/SidebarInfoMenu"
 import { useLanguage } from "@/i18n"
 import { useAdminAuth } from "@/lib/admin/useAdminAuth"
+import { writerSignedIn } from "@/lib/admin/writer"
 import { localizePath, stripLanguagePrefix } from "@/lib/i18n-routing"
 import { SearchCommandTrigger } from "./SearchCommandTrigger"
 import { useIsHydrated } from "@/hooks/useHydratedSearchParams"
@@ -154,7 +155,7 @@ function SidebarContents() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
-              {isAdmin && group.key === "blog" && (
+              {(isAdmin || writerSignedIn) && group.key === "blog" && (
                 <SidebarMenuItem>
                   <SidebarMenuButton asChild isActive={isActive("/admin")} tooltip="관리자">
                     <AppNavLink to="/admin" onClick={(e) => handleMobileNav(e, "/admin")}>
