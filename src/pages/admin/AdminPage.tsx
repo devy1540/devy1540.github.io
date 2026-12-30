@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { useMetaTags } from "@/hooks/useMetaTags"
 import { useAdminAuth } from "@/lib/admin/useAdminAuth"
-import { githubCliWriter, localWriter } from "@/lib/admin/writer"
+import { githubCliWriter, githubLoginPath, localWriter } from "@/lib/admin/writer"
 
 const DraftList = lazy(() => import("./WriterWorkspace").then(m => ({ default: m.DraftList })))
 const OpenWriter = lazy(() => import("./WriterWorkspace").then(m => ({ default: m.OpenWriter })))
@@ -13,8 +13,8 @@ function OwnerArea({ write = false }: { write?: boolean }) {
   const { isAdmin, status, logout } = useAdminAuth()
   const [params] = useSearchParams()
   const edit = params.get("edit")
-  const loginPath = write && edit ? "/__writer/login?edit=" + encodeURIComponent(edit)
-    : write ? "/__writer/login?write=1" : "/__writer/login"
+  const loginPath = write && edit ? githubLoginPath + "?edit=" + encodeURIComponent(edit)
+    : write ? githubLoginPath + "?write=1" : githubLoginPath
   const [failed, setFailed] = useState(false)
   useMetaTags({ title: write ? "글쓰기" : "내 글", noindex: true })
 
