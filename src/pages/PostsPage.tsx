@@ -158,7 +158,7 @@ export function PostsPage() {
         <StructuredData data={postListStructuredData(allPosts, language, t.common.posts, t.posts.description)} />
       )}
       <div className="flex items-center justify-between mb-8">
-        <h1 className="text-4xl font-bold tracking-tight">{t.common.posts}</h1>
+        <h1 className="dds-page-title">{t.common.posts}</h1>
         <ToggleGroup
           type="single"
           value={viewMode}
@@ -276,7 +276,7 @@ export function PostsPage() {
       ) : (
         [...groupedByYear.entries()].map(([year, yearPosts]) => (
           <div key={year} className="mb-8">
-            <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <h2 className="mb-4 dds-section-label">
               {year}
             </h2>
             <PostList posts={yearPosts} viewMode={viewMode} />

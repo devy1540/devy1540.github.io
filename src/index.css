@@ -137,6 +137,14 @@
   }
 }
 
+@utility dds-page-title {
+  @apply text-4xl font-bold tracking-tight;
+}
+
+@utility dds-section-label {
+  @apply text-xs font-semibold uppercase tracking-widest text-muted-foreground;
+}
+
 /* Shiki dual theme */
 .shiki,
 .shiki span {

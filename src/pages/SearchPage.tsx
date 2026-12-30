@@ -27,7 +27,7 @@ export function SearchPage() {
   return (
     <PageContainer>
       <div className="space-y-4">
-        <h1 className="text-4xl font-bold tracking-tight">{t.search.redirectTitle}</h1>
+        <h1 className="dds-page-title">{t.search.redirectTitle}</h1>
         <p className="text-muted-foreground">{t.search.redirectDescription}</p>
         <Button asChild>
           <AppLink to={postsPath} replace>

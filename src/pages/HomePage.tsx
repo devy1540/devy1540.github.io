@@ -45,7 +45,7 @@ export function HomePage() {
       <StructuredData data={blogStructuredData(posts, language, t.meta.defaultDescription)} />
       {/* Hero */}
       <section className="mb-10">
-        <h1 className="text-4xl font-bold tracking-tight mb-2">
+        <h1 className="dds-page-title mb-2">
           {t.home.title}
         </h1>
         <p className="text-muted-foreground">
@@ -84,7 +84,7 @@ export function HomePage() {
       {/* Recent Posts */}
       <section className="mb-10">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+          <h2 className="dds-section-label">
             {t.common.recentPosts}
           </h2>
           {posts.length > 5 && (
@@ -106,7 +106,7 @@ export function HomePage() {
       {popularPosts.length > 0 && (
         <section>
           <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+            <h2 className="dds-section-label">
               {t.home.popularPosts}
             </h2>
             <AppLink

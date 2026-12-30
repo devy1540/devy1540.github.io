@@ -34,7 +34,7 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
 
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build:pages
       - run: pnpm test:seo
 
       - uses: actions/upload-pages-artifact@v3
