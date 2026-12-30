@@ -1,3 +1,13 @@
+export type ArticleRef = { language: "ko" | "en"; slug: string }
+
+export interface ArticleSource extends ArticleRef {
+  sha: string
+  header: string
+  ending: string
+  series?: string
+  seriesOrder?: number
+}
+
 export interface WriterDraft {
   id: string
   revision: number
@@ -7,6 +17,7 @@ export interface WriterDraft {
   markdown: string
   slug: string
   description: string
+  source?: ArticleSource
   publication?: Publication
 }
 
@@ -18,8 +29,7 @@ export interface Publication {
   sha: string
 }
 
-export interface LocalPost {
+export interface LocalPost extends ArticleRef {
   id: string
-  slug: string
   raw: string
 }

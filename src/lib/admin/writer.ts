@@ -1,4 +1,5 @@
-import type { LocalPost, Publication, WriterDraft } from "@/types/writer"
+import type { ArticleRef, LocalPost, Publication, WriterDraft } from "@/types/writer"
+import { postPath } from "@/lib/i18n-routing"
 export type { WriterDraft } from "@/types/writer"
 
 export const localWriter = import.meta.env.DEV && import.meta.env.MODE === "writer"
@@ -30,10 +31,15 @@ export async function writerRequest<T>(path: string, body?: object): Promise<T> 
 export async function loadLocalPublications() {
   const posts = await writerRequest<LocalPost[]>("posts")
   writerSignedIn = true
-  for (const post of posts) localPublications.set(post.slug, post.id)
+  for (const post of posts) localPublications.set(postPath(post.slug, post.language), post.id)
   return posts
 }
 
 export const listDrafts = () => writerRequest<WriterDraft[]>("drafts")
+export const editArticle = (ref: ArticleRef) => writerRequest<WriterDraft>("edit", ref)
+export function editPath({ slug, language }: ArticleRef) {
+  const localId = localPublications.get(postPath(slug, language))
+  return localId ? `/admin/write/?id=${localId}` : `/admin/write/?edit=${language}/${slug}`
+}
 export const saveDraft = (draft: WriterDraft) => writerRequest<number>("save", draft)
 export const publishDraft = (draft: WriterDraft) => writerRequest<string | Publication>("publish", draft)

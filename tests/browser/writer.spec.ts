@@ -42,3 +42,49 @@ test("관리자는 GitHub 연결 후에만 초안을 열고 공개를 확인한 
   expect(updates).toBe(1)
   expect(calls.indexOf("save")).toBeLessThan(calls.indexOf("publish"))
 })
+
+test("기존 글 수정은 소유자에게만 표시되고 같은 주소로 다시 발행한다", async ({ page, baseURL }) => {
+  const slug = "spring-ai-guide-01-setup"
+  const path = `/posts/${slug}/`
+  let revision = 1
+  let published: Record<string, unknown> | undefined
+  const original = {
+    id: "32737d2a-98fd-42d7-8726-c1aadbe63dfa", date: "2026-03-17",
+    slug, title: "원문 제목", tags: ["AI"], description: "원문 요약", markdown: "원문입니다.",
+    source: { language: "ko", slug, series: "Spring AI 적용 가이드", seriesOrder: 1 },
+  }
+  await page.route("**/*", async route => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (url.origin !== baseURL) return route.abort()
+    if (!url.pathname.startsWith("/__writer/")) return route.continue()
+    if (url.pathname === "/__writer/session") return route.fulfill({ json: { authenticated: (await req.headerValue("cookie"))?.includes("devy_signed_in=1") } })
+    if (url.pathname === "/__writer/edit") {
+      expect(req.postDataJSON()).toEqual({ language: "ko", slug })
+      return route.fulfill({ json: { ...original, revision } })
+    }
+    if (url.pathname === "/__writer/save") return route.fulfill({ json: ++revision })
+    if (url.pathname === "/__writer/publish") {
+      published = req.postDataJSON()
+      return route.fulfill({ json: { slug, url: "https://github.com/devy1540/devy1540.github.io/pull/1", autoMerge: true } })
+    }
+    return route.abort()
+  })
+  await page.goto(path)
+  await expect(page.getByRole("button", { name: "글 검색", exact: true })).toBeEnabled()
+  const edit = page.getByRole("link", { name: "수정하기" })
+  await expect(edit).toHaveCount(0)
+  await page.context().addCookies([{ name: "devy_signed_in", value: "1", url: baseURL! }])
+  await page.reload()
+  await edit.click()
+  await expect(page.getByLabel("글 제목")).toHaveValue(original.title)
+  await page.getByLabel("글 제목").fill("수정한 제목")
+  await page.getByRole("button", { name: "다시 발행" }).click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog.getByLabel("글 주소")).not.toBeEditable()
+  await expect(dialog.getByLabel("요약")).toHaveValue(original.description)
+  expect(published).toBeUndefined()
+  await dialog.getByRole("button", { name: "GitHub에 공개" }).click()
+  await expect(dialog.getByRole("link", { name: "GitHub에서 공개 PR 보기" })).toBeVisible()
+  expect(published).toMatchObject({ ...original, title: "수정한 제목" })
+})

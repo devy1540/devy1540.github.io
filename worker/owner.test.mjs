@@ -32,6 +32,11 @@ function setup(t) {
     }
     assert.equal(options.headers.Authorization, "Bearer private-test-token")
     if (url === "https://api.github.com/user") return Response.json({ id: github.user, login: "devy1540" })
+    const file = new URL(url).pathname.match(/\/contents\/(content\/posts\/(ko|en)\/my-post.md)$/)
+    if (file && options.method === "GET") {
+      const raw = `---\ntitle: "${file[2]} 원문"\ndate: "2025-02-01"\nupdated: "2026-01-01"\ntags: ["코드"]\nseries: "블로그"\nseriesOrder: 3\n---\n\n원문입니다.\n`
+      return Response.json({ path: file[1], type: "file", sha: "f".repeat(40), encoding: "base64", content: Buffer.from(raw).toString("base64") })
+    }
     throw new Error("unexpected GitHub write")
   })
   const call = async (route, cookie = "", body, from = origin) => {
@@ -43,8 +48,8 @@ function setup(t) {
     assert.doesNotMatch([...result.headers].join("") + await result.clone().text(), /private-test-token|server-only/)
     return result
   }
-  async function login() {
-    const start = await call("login?write=1")
+  async function login(query = "write=1") {
+    const start = await call("login?" + query)
     const redirect = new URL(start.headers.get("location"))
     assert.equal(redirect.origin, "https://github.com")
     assert.equal(redirect.searchParams.get("code_challenge_method"), "S256")
@@ -59,7 +64,7 @@ function setup(t) {
 test("임의의 state, 로그인 표시 쿠키, 같은 이름의 다른 계정으로는 로그인할 수 없다", async t => {
   const { call, login, github, db } = setup(t)
   assert.equal((await call("callback?code=test&state=wrong")).headers.get("location"), "/admin/?error=login")
-  for (const route of ["drafts", "save", "publish"]) {
+  for (const route of ["drafts", "save", "publish", "edit"]) {
     const res = await call(route, "devy_signed_in=1", route === "drafts" ? undefined : draft)
     assert.equal(res.status, 401)
   }
@@ -67,6 +72,45 @@ test("임의의 state, 로그인 표시 쿠키, 같은 이름의 다른 계정�
   github.user = 42
   assert.equal((await login()).headers.get("location"), "/admin/?error=owner")
   assert.equal(db.prepare("SELECT count(*) AS n FROM sessions").get().n, 0)
+})
+
+test("기존 글은 언어별로 한 번만 가져오고 서버가 작성일과 경로, 원본 버전을 보호한다", async t => {
+  const { call, login, db } = setup(t)
+  const result = await login("edit=en%2Fmy-post")
+  assert.equal(result.headers.get("location"), "/admin/write/?edit=en/my-post")
+  const cookie = result.headers.getSetCookie().find(c => c.startsWith("__Host-devy_writer=")).split(";")[0]
+  const open = language => call("edit", cookie, { language, slug: "my-post" }).then(r => r.json())
+  const [a, b] = await Promise.all([open("ko"), open("ko")])
+  const en = await open("en")
+  assert.equal(a.title, "ko 원문")
+  assert.equal(a.source.seriesOrder, 3)
+  assert.equal(a.id, b.id)
+  assert.notEqual(en.id, a.id)
+  assert.equal(en.title, "en 원문")
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM drafts").get().n, 2)
+  assert.equal((await call("edit", cookie, { language: "fr", slug: "my-post" })).status, 400)
+  assert.equal((await call("edit", cookie, { language: "ko", slug: "../my-post" })).status, 400)
+  assert.equal((await call("save", cookie, { ...a, date: "2025-05-01" })).status, 409)
+  assert.equal((await call("save", cookie, { ...a, slug: "other" })).status, 409)
+  assert.equal((await call("save", cookie, { ...a, source: { sha: "fake", language: "en" }, markdown: "비공개 수정본" })).status, 200)
+  const saved = await open("ko")
+  assert.equal(saved.markdown, "비공개 수정본")
+  assert.deepEqual(saved.source, a.source)
+  assert.equal((await open("en")).markdown, "원문입니다.")
+  assert.equal((await call("save", cookie, a)).status, 409)
+  assert.equal((await call("save", cookie, { ...draft, source: a.source })).status, 200)
+  assert.equal((await (await call("drafts", cookie)).json()).find(d => d.id === draft.id).source, undefined)
+})
+
+test("웹에서 이미 발행한 글은 원래 초안과 PR을 이어서 연다", async t => {
+  const { call, login, db } = setup(t)
+  const cookie = (await login()).headers.getSetCookie().find(c => c.startsWith("__Host-devy_writer=")).split(";")[0]
+  const publication = { slug: draft.slug, sha: "a".repeat(40), merged: true }
+  db.prepare("INSERT INTO drafts(id,revision,body,publication,updated) VALUES(?,1,?,?,1)")
+    .run(draft.id, JSON.stringify({ ...draft, revision: 1 }), JSON.stringify(publication))
+  const opened = await (await call("edit", cookie, { language: "ko", slug: draft.slug })).json()
+  assert.equal(opened.id, draft.id)
+  assert.deepEqual(opened.publication, publication)
 })
 
 test("인증된 본인만 저장하고 요청마다 소유권과 초안 버전을 확인한다", async t => {

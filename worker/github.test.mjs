@@ -11,7 +11,7 @@ const sha = createHash("sha1").update(`blob ${Buffer.byteLength(raw)}\0${raw}`).
 const token = "fake-local-test-token"
 const publish = (extra = {}, body = raw) => publishPost(token, { ...draft, ...extra }, body)
 
-function github(t) {
+function github(t, filename = path) {
   const writes = []
   const commits = new Map()
   const refs = new Map()
@@ -36,7 +36,7 @@ function github(t) {
     }
     if (route === "/commits/main") return Response.json({ sha: state.main, commit: { tree: { sha: "tree-main" } } })
     if (route.startsWith("/commits/")) return Response.json(commits.get(route.slice("/commits/".length)))
-    if (route === "/contents/" + path) {
+    if (route === "/contents/" + filename) {
       const oid = blobs.get(parsed.searchParams.get("ref"))
       return oid ? Response.json({ sha: oid, type: "file" }) : missing()
     }
@@ -50,7 +50,7 @@ function github(t) {
       const payload = writes.at(-1).body.tree[0].content
       const blob = createHash("sha1").update(`blob ${Buffer.byteLength(payload)}\0${payload}`).digest("hex")
       const status = blobs.has(state.main) ? "modified" : "added"
-      commits.set(oid, { parents: [{ sha: state.main }], files: [{ filename: path, sha: blob, status }] })
+      commits.set(oid, { parents: [{ sha: state.main }], files: [{ filename: writes.at(-1).body.tree[0].path, sha: blob, status }] })
       return write({ sha: oid })
     }
     if (route === "/git/refs") {
@@ -190,3 +190,27 @@ test("변경된 경로, 예상하지 않은 브랜치와 PR 취소 이후의 외
   await assert.rejects(publish({ revision: 2, publication }), /덮어쓰지/)
   assert.equal(state.pulls.length, 1)
 })
+
+for (const language of ["ko", "en"]) {
+  test(`기존 ${language} 글의 첫 수정과 후속 발행은 원래 언어와 경로를 사용한다`, async t => {
+    const filename = `content/posts/${language}/my-post.md`
+    const state = github(t, filename)
+    const source = { slug: draft.slug, language, sha: "original" }
+    state.blobs.set(state.main, "concurrent")
+    await assert.rejects(publish({ source }), /덮어쓰지/)
+    state.blobs.clear()
+    await assert.rejects(publish({ source }), /삭제/)
+    state.blobs.set(state.main, source.sha)
+    await assert.rejects(publish({ source: { ...source, language: "../src" } }), /언어/)
+    assert.equal(state.writes.length, 0)
+    const first = await publish({ source })
+    assert.equal(state.writes[0].body.tree[0].path, filename)
+    assert.match(state.pulls[0].head.ref, /^writer\//)
+    Object.assign(state.pulls[0], { state: "closed", merged_at: "2026-12-30" })
+    state.main = "main2"
+    state.blobs.set(state.main, first.sha)
+    const next = await publish({ source, publication: first, revision: 2 }, "두 번째 수정")
+    assert.notEqual(next.sha, first.sha)
+    assert.equal(state.pulls.length, 2)
+  })
+}

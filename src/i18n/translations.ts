@@ -44,6 +44,7 @@ export interface Translations {
     notFound: string
     backToHome: string
     backToList: string
+    editPost: string
     prevPost: string
     nextPost: string
     relatedPosts: string
@@ -303,6 +304,7 @@ export const ko: Translations = {
     notFound: "글을 찾을 수 없습니다",
     backToHome: "홈으로 돌아가기",
     backToList: "목록으로",
+    editPost: "수정하기",
     prevPost: "이전 글",
     nextPost: "다음 글",
     relatedPosts: "관련 글",
@@ -562,6 +564,7 @@ export const en: Translations = {
     notFound: "Post not found",
     backToHome: "Go Home",
     backToList: "Back to list",
+    editPost: "Edit post",
     prevPost: "Previous",
     nextPost: "Next",
     relatedPosts: "Related Posts",
