@@ -1,5 +1,5 @@
-import { lazy, Suspense, useState } from "react"
-import { LogOut, ShieldCheck } from "lucide-react"
+import { lazy, Suspense } from "react"
+import { ShieldCheck } from "lucide-react"
 import { useSearchParams } from "react-router-dom"
 import { Button } from "@/components/ui/button"
 import { useMetaTags } from "@/hooks/useMetaTags"
@@ -11,31 +11,20 @@ import { WriterSkeleton } from "./WriterSkeleton"
 const BlogSettings = lazy(() => import("./BlogSettings").then(m => ({ default: m.BlogSettings })))
 
 function OwnerArea({ write = false }: { write?: boolean }) {
-  const { isAdmin, status, logout, loggingOut, logoutBlocked } = useAdminAuth()
+  const { isAdmin, status } = useAdminAuth()
   const [params] = useSearchParams()
   const settings = !write && params.get("view") === "settings"
   const edit = params.get("edit")
   const loginPath = write && edit ? githubLoginPath + "?edit=" + encodeURIComponent(edit)
     : write ? githubLoginPath + "?write=1" : githubLoginPath
-  const [failed, setFailed] = useState(false)
   useMetaTags({ title: write ? "글쓰기" : settings ? "블로그 설정" : "내 글", noindex: true })
 
   if (write && !localWriter && status === "checking") return <WriterSkeleton />
 
   if (localWriter || isAdmin) {
     if (write) return <Suspense fallback={<WriterSkeleton editing={edit !== null} />}><OpenWriter /></Suspense>
-    return <Suspense fallback={<p role="status">설정을 불러오는 중…</p>}>
-      {!localWriter && (
-        <div className="mx-auto mb-4 flex max-w-4xl items-center justify-end gap-2 text-sm text-muted-foreground">
-          devy1540
-          <Button size="sm" variant="ghost" disabled={loggingOut || logoutBlocked} onClick={() => logout().catch(() => setFailed(true))}>
-            <LogOut />로그아웃
-          </Button>
-          {failed && <span role="alert">로그아웃에 실패했습니다. 다시 시도해 주세요.</span>}
-        </div>
-      )}
-      {settings ? <BlogSettings /> : <DraftList />}
-    </Suspense>
+    if (settings) return <Suspense fallback={<p role="status">설정을 불러오는 중…</p>}><BlogSettings /></Suspense>
+    return <DraftList />
   }
 
   return <div className="mx-auto max-w-md space-y-5 py-12">

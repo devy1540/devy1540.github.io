@@ -101,6 +101,11 @@ for (const mobile of [false, true]) {
     const login = page.getByRole("menuitem", { name: "GitHub 로그인", exact: true })
     const logout = page.getByRole("menuitem", { name: "로그아웃", exact: true })
     const admin = page.getByRole("group", { name: "관리자", exact: true })
+    const checkAccountRowRemoved = async () => {
+      const main = page.getByRole("main")
+      await expect(main.getByText("devy1540", { exact: true })).toHaveCount(0)
+      await expect(main.getByRole("button", { name: "로그아웃" })).toHaveCount(0)
+    }
     await openSidebar()
     await expect(admin).toHaveCount(0)
     await more.click()
@@ -113,6 +118,7 @@ for (const mobile of [false, true]) {
     else await login.press("Enter")
     await expect(page).toHaveURL(/\/admin\/$/)
     await expect(page.getByRole("main").getByRole("link", { name: "새 글 쓰기" })).toBeVisible()
+    await checkAccountRowRemoved()
     expect(loginRequests).toBe(1)
     await openSidebar()
     await expect(admin.getByRole("link")).toHaveText(["내 글", "새 글 쓰기", "블로그 설정"])
@@ -125,6 +131,7 @@ for (const mobile of [false, true]) {
     await page.keyboard.press("Escape")
     await admin.getByRole("link", { name: "블로그 설정" }).click()
     await expect(page.getByLabel("블로그 이름")).toHaveValue(settings.name)
+    await checkAccountRowRemoved()
     if (mobile) await expect(admin).toBeHidden()
     await openSidebar()
     await expect(current).toHaveText("블로그 설정")
