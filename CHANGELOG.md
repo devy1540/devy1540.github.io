@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.2](https://github.com/devy1540/devy1540.github.io/compare/v1.43.1...v1.43.2) (2026-12-30)
+
+
+### 버그 수정
+
+* **admin:** 새 글 작성과 기존 글 수정 시 편집기 스켈레톤 표시 ([#299](https://github.com/devy1540/devy1540.github.io/issues/299)) ([f5b5007](https://github.com/devy1540/devy1540.github.io/commit/f5b500796d2ec90ba95bbc2a72a158702c9875f4))
+
 ## [1.43.1](https://github.com/devy1540/devy1540.github.io/compare/v1.43.0...v1.43.1) (2026-12-30)
 
 
