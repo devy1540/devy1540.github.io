@@ -1,0 +1,24 @@
+/* Circular Geometric v3 · Web. Products map these values to their own semantic tokens. */
+:root {
+  --cg-font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --cg-unit: 0.25rem;
+  --cg-section-marker: 12px;
+  --cg-content-marker: 8px;
+  --cg-background: oklch(1 0 0);
+  --cg-foreground: oklch(0.145 0 0);
+  --cg-primary: oklch(0.205 0 0);
+  --cg-primary-foreground: oklch(0.985 0 0);
+  --cg-muted: oklch(0.97 0 0);
+  --cg-muted-foreground: oklch(0.556 0 0);
+  --cg-border: oklch(0.922 0 0);
+}
+:root.dark {
+  --cg-background: oklch(0.145 0 0);
+  --cg-foreground: oklch(0.985 0 0);
+  --cg-primary: oklch(0.985 0 0);
+  --cg-primary-foreground: oklch(0.205 0 0);
+  --cg-muted: oklch(0.269 0 0);
+  --cg-muted-foreground: oklch(0.708 0 0);
+  --cg-border: oklch(0.269 0 0);
+}

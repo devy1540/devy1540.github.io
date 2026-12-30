@@ -15,7 +15,7 @@
 body { margin: 0 auto; max-width: 72rem; padding: 0 clamp(1rem, 4vw, 3rem) 3rem }
 a { color: var(--link); text-underline-offset: 4px }
 header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid var(--line) }
-header div { display: flex; gap: 1rem }
+header div { display: flex; flex-wrap: wrap; gap: .5rem 1rem }
 header a, nav a { color: inherit; text-decoration: none; font-size: .9rem }
 header strong { font-size: 1.25rem; letter-spacing: -.05em }
 .layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 4vw; padding-top: 2rem }
@@ -35,10 +35,13 @@ pre { padding: 1rem; overflow: auto }
 pre code { padding: 0 }
 iframe { display: block; box-sizing: border-box; border: 1px solid var(--line); border-radius: .75rem; background: white; color-scheme: light }
 iframe + p { font-size: .875rem }
+nav ul ul { padding-inline-start: .85rem }
 @media (max-width: 880px) {
   .layout { display: block; padding-top: 0 }
   nav { display: flex; overflow-x: auto; padding: .5rem 0; border: none; margin: 0 0 1rem }
   nav ul { display: flex; flex: none }
+  nav li { display: flex }
+  nav ul ul { padding: 0 }
   nav h2 { display: none }
   nav a { white-space: nowrap; padding: .6rem }
 }

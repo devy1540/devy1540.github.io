@@ -47,3 +47,43 @@ test("the guide and all stories render at mobile width without analytics request
   }
   expect(errors).toEqual([])
 })
+
+test("Circular Geometric and blog pages appear in one guide", async ({ page }) => {
+  await page.goto("/design-system/")
+  const nav = page.getByRole("navigation", { name: "디자인 가이드" })
+  await expect(nav.locator("li").filter({ has: page.getByRole("link", { name: "Devy Blog", exact: true }) }).locator("ul a")).toHaveCount(9)
+  await nav.getByRole("link", { name: "Circular Geometric" }).click()
+  await expect(page.locator("main h1")).toHaveText("Circular Geometric")
+  await expect(page.locator("main iframe")).toHaveAttribute("src", /^\/devy1540\/\?path=\/story\/cg-identity--markers&/)
+  await expect(page.getByRole("link", { name: "공통 명세 v3와 도면" })).toHaveAttribute("href", /github\.com\/devy1540\/devy1540\/blob/)
+  await nav.getByRole("link", { name: "Devy Blog" }).click()
+  await expect(page.locator("main h1")).toHaveText("Devy Blog")
+  await expect(page.locator("main iframe")).toHaveCount(0)
+  await page.locator("main").getByRole("link", { name: "Button" }).click()
+  await expect(page).toHaveURL(/\/design-system\/button\/$/)
+  await expect(page.locator("main iframe")).toHaveAttribute("src", /components-button--playground/)
+})
+
+test("the blog inherits core colors in both modes and keeps its own accent", async ({ page }) => {
+  await page.goto("/")
+  await expect(page.locator("main h1")).toBeVisible()
+  const values = await page.evaluate(() => {
+    const root = document.documentElement
+    function sample(dark: boolean, color: string) {
+      root.classList.toggle("dark", dark)
+      root.dataset.color = color
+      const css = getComputedStyle(root)
+      const read = (name: string) => css.getPropertyValue("--" + name).trim()
+      return { base: read("cg-primary"), active: read("primary"), font: getComputedStyle(document.body).fontFamily }
+    }
+    return { light: sample(false, ""), dark: sample(true, ""), violet: sample(true, "violet") }
+  })
+  const { light, dark, violet } = values
+  expect(light.font).toContain("Pretendard")
+  expect(light.base).toBeTruthy()
+  expect(light.active).toBe(light.base)
+  expect(dark.base).not.toBe(light.base)
+  expect(dark.active).toBe(dark.base)
+  expect(violet.base).toBe(dark.base)
+  expect(violet.active).not.toBe(dark.active)
+})

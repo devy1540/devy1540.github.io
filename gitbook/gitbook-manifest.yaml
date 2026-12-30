@@ -1,6 +1,6 @@
 name: devy-archive-storybook
 title: Devy Storybook
-description: Devy Design System 문서에 블로그의 Storybook 예시를 표시합니다.
+description: Devy Design System 문서에 공통 및 블로그 Storybook 예시를 표시합니다.
 organization: devy-archive
 visibility: private
 target: space

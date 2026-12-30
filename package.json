@@ -6,9 +6,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "design:sync": "node scripts/design-core.mjs sync",
+    "design:check": "node scripts/design-core.mjs check",
     "storybook": "storybook dev -p 6006 --no-open --disable-telemetry",
     "build:storybook": "storybook build --disable-telemetry -o dist/storybook && node scripts/storybook-embeds.mjs",
-    "build:pages": "pnpm build && pnpm build:storybook",
+    "build:pages": "pnpm design:check && pnpm build && pnpm build:storybook",
     "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",

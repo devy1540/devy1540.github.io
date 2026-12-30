@@ -2,3 +2,13 @@ root: ./
 structure:
   readme: README.md
   summary: SUMMARY.md
+redirects:
+  foundations/color: color.md
+  foundations/typography: typography.md
+  foundations/spacing: spacing.md
+  components/button: button.md
+  components/badge: badge.md
+  components/input: input.md
+  components/card: card.md
+  patterns/collection-header: collection-header.md
+  patterns/post-list: post-list.md
