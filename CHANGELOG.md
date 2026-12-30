@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.0](https://github.com/devy1540/devy1540.github.io/compare/v1.34.4...v1.35.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **design-system:** 블로그 공통 스타일과 GitBook·Storybook 가이드 구축 ([#270](https://github.com/devy1540/devy1540.github.io/issues/270)) ([5279b06](https://github.com/devy1540/devy1540.github.io/commit/5279b06c3e964a6b30342abcd1cccc8cd747394e))
+
 ## [1.34.4](https://github.com/devy1540/devy1540.github.io/compare/v1.34.3...v1.34.4) (2026-12-29)
 
 
