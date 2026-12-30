@@ -1,0 +1,47 @@
+name: Sync Circular Geometric tokens
+
+on:
+  schedule:
+    - cron: '8,23,38,53 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: ['automation/cg-*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: circular-geometric-tokens
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: >-
+      github.repository == 'devy1540/devy1540.github.io' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.event == 'pull_request' &&
+         github.event.workflow_run.head_repository.full_name == github.repository &&
+         github.event.workflow_run.conclusion == 'success'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # CI가 실행한 브랜치나 아티팩트는 권한이 있는 단계에서 사용하지 않는다.
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/sync-design-tokens.mjs
+            /src/circular-geometric/core.css
+            /src/circular-geometric/snapshot.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - name: Reconcile token PR and verified CI result
+        run: node scripts/sync-design-tokens.mjs
+        env:
+          GH_TOKEN: ${{ secrets.PAT_TOKEN }}
