@@ -1,3 +1,4 @@
+import settings from "../content/settings.json" with { type: "json" }
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
@@ -65,9 +66,9 @@ function readPrerenderedProjectHtml(slug, language) {
 function htmlText(value) {
   return value
     .replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&")
     .trim()
 }
 
@@ -162,7 +163,7 @@ test("localized project HTML has matching language, title, self-canonical, and n
 
       assert.match(html, new RegExp(`<html lang="${language}"`), `wrong HTML language for ${url}`)
       assert.ok(heading, `missing project heading for ${url}`)
-      assert.equal(title, `${heading} | Devy Archive`, `title and rendered project name differ for ${url}`)
+      assert.equal(title, `${heading} | ${settings.name}`, `title and rendered project name differ for ${url}`)
       assert.match(html, /<meta name="robots" content="noindex, nofollow"/, `project should be noindex: ${url}`)
       assert.match(html, new RegExp(`<link rel="canonical" href="${url}"`), `wrong canonical for ${url}`)
       assert.doesNotMatch(html, /hreflang="/, `noindex project should not emit hreflang: ${url}`)

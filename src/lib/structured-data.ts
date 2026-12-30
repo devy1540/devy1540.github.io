@@ -6,15 +6,13 @@ import { getPostModifiedDate } from "./post-dates"
 import { SITE } from "./seo"
 
 const BASE_URL = SITE.url
-const SITE_NAME = SITE.name
-const OG_IMAGE_URL = SITE.image
 
 export function websiteStructuredData() {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
     "@id": `${BASE_URL}/#website`,
-    name: SITE_NAME,
+    name: SITE.name,
     alternateName: ["Devy 블로그", "Devy 기술 블로그", "Devy Blog", "dev.devy.dev"],
     url: `${BASE_URL}/`,
   }
@@ -42,7 +40,7 @@ export function blogStructuredData(posts: PostMeta[], language: Language, descri
   return {
     "@context": "https://schema.org",
     "@type": "Blog",
-    name: SITE_NAME,
+    name: SITE.name,
     description,
     url: `${BASE_URL}${localizePath("/", language)}`,
     inLanguage: language === "en" ? "en" : "ko-KR",
@@ -88,9 +86,9 @@ export function postStructuredData(post: Post) {
     datePublished: post.date,
     dateModified: getPostModifiedDate(post),
     url,
-    image: OG_IMAGE_URL,
+    image: SITE.imageUrl,
     author: { "@type": "Person", name: "Devy", url: `${BASE_URL}${localizePath("/about", post.language)}` },
-    publisher: { "@type": "Organization", name: SITE_NAME },
+    publisher: { "@type": "Organization", name: SITE.name },
     mainEntityOfPage: { "@type": "WebPage", "@id": url },
     articleBody: articleText(post.content),
     inLanguage: post.language === "en" ? "en" : "ko-KR",

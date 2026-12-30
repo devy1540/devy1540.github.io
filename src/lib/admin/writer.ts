@@ -1,3 +1,5 @@
+import { SITE } from "@/lib/seo"
+import { imagePath, type SettingsSnapshot } from "@/lib/site-settings"
 import type { ArticleRef, LocalEntry, Publication, WriterDraft } from "@/types/writer"
 import { postPath } from "@/lib/i18n-routing"
 export type { WriterDraft } from "@/types/writer"
@@ -48,3 +50,12 @@ export function editPath({ slug, language }: ArticleRef) {
 }
 export const saveDraft = (draft: WriterDraft) => writerRequest<number>("save", draft)
 export const publishDraft = (draft: WriterDraft) => writerRequest<string | Publication>("publish", draft)
+
+export const readSettings = () => writerRequest<SettingsSnapshot>("settings")
+export const saveSettings = (input: SettingsSnapshot) => writerRequest<SettingsSnapshot | Publication>("settings", input)
+
+export function applyLocalSettings({ settings, upload }: SettingsSnapshot) {
+  if (localWriter) Object.assign(SITE, settings, {
+    imageUrl: upload ? "data:image/jpeg;base64," + upload : SITE.url + imagePath(settings.image),
+  })
+}

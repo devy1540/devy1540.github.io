@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/seo"
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { isViewTransitionEnabled } from "@/hooks/useViewTransitionEnabled"
 import { Outlet, useLocation } from "react-router-dom"
@@ -55,7 +56,7 @@ function MobileHeader() {
     <Button data-mobile-menu-trigger disabled={!hydrated} variant="ghost" size="icon" className="size-11" aria-label={t.components.openMenu} aria-expanded={openMobile} onClick={() => setOpenMobile(!openMobile)}>
       <PanelLeft className="size-4" />
     </Button>
-    <span className="font-bold text-lg tracking-tight">Devy</span>
+    <span className="truncate font-bold text-lg tracking-tight">{SITE.name}</span>
     <div className="ml-auto"><SearchCommandTrigger /></div>
   </header>
 }

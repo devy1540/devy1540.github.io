@@ -1,6 +1,6 @@
 import { articleRef, assertOriginal, deletionTarget, draftDeletion, postDeletion, renderPost, slugPattern, validDraft, WriterError } from "../scripts/writer-data.ts"
 import type { ArticleRef, Publication, WriterDraft } from "../src/types/writer.ts"
-import { deletePost, ownerId, publishPost, readArticle } from "./github.ts"
+import { deletePost, ownerId, publishPost, publishSettings, readArticle, readSettings } from "./github.ts"
 
 const origin = "https://dev.devy.dev"
 const callback = origin + "/__writer/callback"
@@ -205,10 +205,12 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const rows = await env.DB.prepare("SELECT body,updated,publication FROM drafts ORDER BY updated DESC").all<Row>()
     return reply(rows.results.map(withPublication))
   }
-  if (!get && ["save", "publish", "edit", "delete-preview", "delete-post", "delete-draft"].includes(route)) {
+  if (get && route === "settings") return reply(await readSettings(session.token))
+  if (!get && ["settings", "save", "publish", "edit", "delete-preview", "delete-post", "delete-draft"].includes(route)) {
     const body = await request.text()
     if (new TextEncoder().encode(body).length > 1_000_000) throw new WriterError(413, "초안은 UTF-8 기준 1MB 이내로 저장해 주세요.")
     const draft: unknown = JSON.parse(body)
+    if (route === "settings") return reply(await publishSettings(session.token, draft))
     if (route === "delete-preview") {
       return reply(deletionTarget(await readArticle(session.token, articleRef(draft))))
     }

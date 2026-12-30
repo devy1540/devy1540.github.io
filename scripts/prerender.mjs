@@ -89,7 +89,7 @@ ${items.join("\n")}
 function injectAppHtml(templateHtml, appHtml, routePath) {
   return templateHtml.replace(
     /<div id="root"([^>]*)><\/div>/,
-    `<div id="root"$1 data-prerender-route="${escapeAttr(routePath)}">${appHtml}</div>`
+    (_, attrs) => `<div id="root"${attrs} data-prerender-route="${escapeAttr(routePath)}">${appHtml}</div>`
   )
 }
 

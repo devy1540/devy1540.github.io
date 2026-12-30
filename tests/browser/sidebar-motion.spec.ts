@@ -1,3 +1,4 @@
+import settings from "../../content/settings.json" with { type: "json" }
 import { test, expect, type Page } from "@playwright/test"
 
 interface SidebarFrame {
@@ -63,9 +64,9 @@ for (const path of ["/", "/posts/odin-ax-transformation/"]) {
     await expect(page.getByRole("button", { name: "사이드바 접기", exact: true })).toBeEnabled()
     await expect.poll(() => page.locator(".page-transition").evaluate(el => Number(getComputedStyle(el).opacity))).toBe(1)
     const close = await captureToggle(page, "사이드바 접기")
-    await expect(page.getByRole("link", { name: "Devy", exact: true })).toBeHidden()
+    await expect(page.getByRole("link", { name: settings.name, exact: true })).toBeHidden()
     const open = await captureToggle(page, "사이드바 펼치기")
-    await expect(page.getByRole("link", { name: "Devy", exact: true })).toBeVisible()
+    await expect(page.getByRole("link", { name: settings.name, exact: true })).toBeVisible()
     for (const frames of [close, open]) {
       expect(new Set(frames.map(frame => Math.round(frame.width))).size).toBeGreaterThan(3)
       const tops = frames.map(frame => frame.searchTop)
@@ -89,7 +90,7 @@ test("rapid keyboard toggles settle in the requested state", async ({ page }) =>
   await page.keyboard.press("Control+b")
   await expect(page.getByRole("button", { name: "사이드바 접기", exact: true })).toBeVisible()
   await expect.poll(() => page.locator('[data-slot="sidebar-container"]').evaluate(el => el.getBoundingClientRect().width)).toBe(256)
-  await expect(page.getByRole("link", { name: "Devy", exact: true })).toBeVisible()
+  await expect(page.getByRole("link", { name: settings.name, exact: true })).toBeVisible()
 })
 
 test("reduced motion collapses directly and keeps controls keyboard accessible", async ({ page }) => {
@@ -97,7 +98,7 @@ test("reduced motion collapses directly and keeps controls keyboard accessible",
   await page.goto("/")
   await page.getByRole("button", { name: "사이드바 접기", exact: true }).click()
   await expect.poll(() => page.locator('[data-slot="sidebar-container"]').evaluate(el => el.getBoundingClientRect().width)).toBe(48)
-  await expect(page.getByRole("link", { name: "Devy", exact: true })).toBeHidden()
+  await expect(page.getByRole("link", { name: settings.name, exact: true })).toBeHidden()
   await page.getByRole("button", { name: "사이드바 펼치기", exact: true }).focus()
   await page.keyboard.press("Enter")
   await expect(page.getByRole("button", { name: "사이드바 접기", exact: true })).toBeFocused()

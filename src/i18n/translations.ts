@@ -1,5 +1,3 @@
-import { SITE } from "../lib/seo"
-
 export type Language = "ko" | "en"
 
 export interface Translations {
@@ -28,8 +26,6 @@ export interface Translations {
     searchLoadError: string
   }
   home: {
-    title: string
-    subtitle: string
     viewPosts: string
     introduction: string
     popularPosts: string
@@ -256,11 +252,6 @@ export interface Translations {
     notNow: string
     general: string
   }
-  meta: {
-    siteName: string
-    homeTitle: string
-    defaultDescription: string
-  }
 }
 
 export const ko: Translations = {
@@ -289,8 +280,6 @@ export const ko: Translations = {
     viewAll: "전체 보기",
   },
   home: {
-    title: "What works, and why.",
-    subtitle: "Devy Archive는 Devy의 기술 블로그입니다. 백엔드·인프라·AI를 개발하고 운영하며 배운 것을 기록합니다.",
     viewPosts: "글 목록 보기",
     introduction: "소개",
     popularPosts: "인기 글",
@@ -517,11 +506,6 @@ export const ko: Translations = {
     notNow: "나중에",
     general: "일반",
   },
-  meta: {
-    siteName: SITE.name,
-    homeTitle: "Devy 블로그 — 백엔드·인프라·AI 개발 기록",
-    defaultDescription: SITE.description.ko,
-  },
 }
 
 export const en: Translations = {
@@ -550,8 +534,6 @@ export const en: Translations = {
     viewAll: "View All",
   },
   home: {
-    title: "What works, and why.",
-    subtitle: "Devy Archive is Devy's technical blog. Lessons from building and operating backend systems, infrastructure, and AI.",
     viewPosts: "View Posts",
     introduction: "About",
     popularPosts: "Popular Posts",
@@ -777,10 +759,5 @@ export const en: Translations = {
     viewInLanguage: "View in English",
     notNow: "Not now",
     general: "General",
-  },
-  meta: {
-    siteName: SITE.name,
-    homeTitle: "Devy Blog — Backend, Infrastructure, and AI Engineering",
-    defaultDescription: SITE.description.en,
   },
 }

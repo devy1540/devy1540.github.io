@@ -1,6 +1,7 @@
+import settings from "../content/settings.json" with { type: "json" }
 import assert from "node:assert/strict"
 import test from "node:test"
-import { canonicalUrl, renderSeoHead, resolveSeo } from "../src/lib/seo.ts"
+import { escapeMarkup, canonicalUrl, renderSeoHead, resolveSeo } from "../src/lib/seo.ts"
 
 test("canonical addresses normalize paths, retain legacy queries, and discard document fragments", () => {
   assert.equal(canonicalUrl(), "https://dev.devy.dev/")
@@ -11,7 +12,7 @@ test("canonical addresses normalize paths, retain legacy queries, and discard do
 
 test("metadata escapes text and attribute values without corrupting literal replacement tokens", () => {
   const html = renderSeoHead({ title: 'A & B <script> $& $1', description: '" onload="oops < &', url: "/posts/test" }, "ko")
-  assert.ok(html.includes("A &amp; B &lt;script&gt; $&amp; $1 | Devy Archive"))
+  assert.ok(html.includes(`A &amp; B &lt;script&gt; $&amp; $1 | ${escapeMarkup(settings.name)}`))
   assert.ok(html.includes('content="&quot; onload=&quot;oops &lt; &amp;"'))
   assert.ok(!html.includes("<script>"))
 })

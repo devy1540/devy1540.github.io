@@ -1,0 +1,22 @@
+{
+  "name": "Devy Archive",
+  "image": "",
+  "ko": {
+    "slogan": "What works, and why.",
+    "intro": "Devy Archive는 Devy의 기술 블로그입니다. 백엔드·인프라·AI를 개발하고 운영하며 배운 것을 기록합니다.",
+    "title": "Devy 블로그 — 백엔드·인프라·AI 개발 기록",
+    "description": "Devy의 기술 블로그입니다. 백엔드·클라우드 인프라·AI 개발과 운영에서 겪은 문제와 해결 과정을 기록합니다.",
+    "shareTitle": "",
+    "shareDescription": "",
+    "imageAlt": "What works, and why. — Engineering notes by Devy"
+  },
+  "en": {
+    "slogan": "What works, and why.",
+    "intro": "Devy Archive is Devy's technical blog. Lessons from building and operating backend systems, infrastructure, and AI.",
+    "title": "Devy Blog — Backend, Infrastructure, and AI Engineering",
+    "description": "Devy's technical blog about backend engineering, cloud infrastructure, and AI. Notes on development and operations problems and how they were solved.",
+    "shareTitle": "",
+    "shareDescription": "",
+    "imageAlt": "What works, and why. — Engineering notes by Devy"
+  }
+}

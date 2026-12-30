@@ -1,3 +1,6 @@
+import settings from "../content/settings.json" with { type: "json" }
+import { createHash } from "node:crypto"
+import sharp from "sharp"
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
@@ -23,7 +26,7 @@ function alternates(html) {
 }
 
 function text(html) {
-  return html.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").trim()
+  return html.replace(/<[^>]+>/g, "").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&").trim()
 }
 
 test("collection fragments preserve encoded filters and remain distinct from article anchors", () => {
@@ -193,7 +196,7 @@ test("localized homes identify one website while preserving each blog's canonica
     const website = websites[0]
     assert.equal(website.url, `${origin}/`, `localized path incorrectly identifies a separate website: ${url}`)
     assert.equal(website["@id"], `${origin}/#website`, url)
-    assert.equal(website.name, "Devy Archive", url)
+    assert.equal(website.name, settings.name, url)
     assert.equal(website.name, text(html.match(/<meta property="og:site_name" content="([^"]+)"/)?.[1] ?? ""), `site name and Open Graph disagree: ${url}`)
     const body = html.match(/<body\b[^>]*>([\s\S]*?)<\/body>/)?.[1] ?? ""
     const visibleContent = text(body.replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, ""))
@@ -271,5 +274,37 @@ test("article time metadata agrees with structured data", () => {
     const article = schemas(html)[0]
     assert.equal(html.match(/property="article:published_time" content="([^"]+)"/)?.[1], article.datePublished, url)
     assert.equal(html.match(/property="article:modified_time" content="([^"]+)"/)?.[1], article.dateModified, url)
+  }
+})
+
+test("both home pages and feeds use the configured text and a matching 1200 × 630 share image", async () => {
+  const file = settings.image ? "og-share.jpg" : "og-image.png"
+  const bytes = fs.readFileSync(path.join(dist, file))
+  if (settings.image) {
+    assert.equal(createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex"), settings.image)
+  }
+  const info = await sharp(bytes).stats()
+  assert.ok(info.channels.length >= 3)
+  const { width, height } = await sharp(bytes).metadata()
+  assert.deepEqual([width, height], [1200, 630])
+  for (const lang of ["ko", "en"]) {
+    const prefix = lang === "ko" ? "" : "/en"
+    const copy = settings[lang]
+    const html = pages.get(`${origin}${prefix}/`)
+    const meta = Object.fromEntries([...html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g)]
+      .map(([, key, value]) => [key, text(value)]))
+    assert.equal(text(html.match(/<title>(.*?)<\/title>/)[1]), `${copy.title} | ${settings.name}`)
+    assert.equal(text(html.match(/<h1[^>]*>(.*?)<\/h1>/)[1]), copy.slogan)
+    assert.ok(text(html).includes(copy.intro))
+    assert.equal(meta.description, copy.description)
+    for (const key of ["og", "twitter"]) {
+      assert.equal(meta[key + ":title"], copy.shareTitle || settings.name)
+      assert.equal(meta[key + ":description"], copy.shareDescription || copy.description)
+      assert.equal(meta[key + ":image:alt"], copy.imageAlt)
+      assert.equal(new URL(meta[key + ":image"]).pathname, "/" + file)
+    }
+    const feed = fs.readFileSync(path.join(dist, prefix, "rss.xml"), "utf8")
+    assert.equal(text(feed.match(/<title>(.*?)<\/title>/)[1]), settings.name)
+    assert.equal(text(feed.match(/<description>(.*?)<\/description>/)[1]), copy.description)
   }
 })

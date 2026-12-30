@@ -4,7 +4,7 @@ import { App } from "./App"
 import { createRoutes, preloadRouteComponents } from "./routes"
 import "./index.css"
 import { seedPostHydrationData, seedLocalPosts } from "./lib/posts"
-import { localWriter, loadLocalPublications } from "./lib/admin/writer"
+import { localWriter, loadLocalPublications, readSettings, applyLocalSettings } from "./lib/admin/writer"
 import { AppLoadError } from "./pages/ErrorPage"
 import { getRouteLanguage } from "./lib/i18n-routing"
 
@@ -13,6 +13,7 @@ async function start() {
   if (import.meta.env.DEV && localWriter) {
     try {
       seedLocalPosts(await loadLocalPublications())
+      applyLocalSettings(await readSettings())
     } catch {
       // A reader without the local owner session sees only repository posts.
     }

@@ -1,6 +1,7 @@
 import { ko, en, type Language } from "../i18n/translations"
 import { localizePath } from "./i18n-routing"
-import type { SeoOptions } from "./seo"
+import { SITE, type SeoOptions } from "./seo"
+import { homeMetadata } from "./site-settings"
 
 export const STATIC_PAGE_PATHS = ["/", "/posts/", "/tags/", "/series/", "/search/", "/analytics/", "/about/", "/privacy/"] as const
 export type StaticPagePath = typeof STATIC_PAGE_PATHS[number]
@@ -9,8 +10,8 @@ const NOINDEX_STATIC_PATHS = new Set<StaticPagePath>(["/search/", "/analytics/",
 
 export function staticPageSeo(path: StaticPagePath, language: Language) {
   const t = language === "ko" ? ko : en
-  const pages: Record<StaticPagePath, { title: string; description: string; ogTitle?: string }> = {
-    "/": { title: t.meta.homeTitle, description: t.meta.defaultDescription, ogTitle: t.meta.siteName },
+  const pages: Record<StaticPagePath, { title: string; description: string; ogTitle?: string; ogDescription?: string }> = {
+    "/": homeMetadata(SITE, language),
     "/posts/": { title: t.common.posts, description: t.posts.description },
     "/tags/": { title: t.common.tags, description: t.tags.description },
     "/series/": { title: t.common.series, description: t.series.description },

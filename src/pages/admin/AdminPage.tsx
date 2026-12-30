@@ -6,17 +6,19 @@ import { useMetaTags } from "@/hooks/useMetaTags"
 import { useAdminAuth } from "@/lib/admin/useAdminAuth"
 import { githubCliWriter, githubLoginPath, localWriter } from "@/lib/admin/writer"
 
+const BlogSettings = lazy(() => import("./BlogSettings").then(m => ({ default: m.BlogSettings })))
 const DraftList = lazy(() => import("./WriterWorkspace").then(m => ({ default: m.DraftList })))
 const OpenWriter = lazy(() => import("./WriterWorkspace").then(m => ({ default: m.OpenWriter })))
 
 function OwnerArea({ write = false }: { write?: boolean }) {
   const { isAdmin, status, logout } = useAdminAuth()
   const [params] = useSearchParams()
+  const settings = !write && params.get("view") === "settings"
   const edit = params.get("edit")
   const loginPath = write && edit ? githubLoginPath + "?edit=" + encodeURIComponent(edit)
     : write ? githubLoginPath + "?write=1" : githubLoginPath
   const [failed, setFailed] = useState(false)
-  useMetaTags({ title: write ? "글쓰기" : "내 글", noindex: true })
+  useMetaTags({ title: write ? "글쓰기" : settings ? "블로그 설정" : "내 글", noindex: true })
 
   if (localWriter || isAdmin) {
     return <Suspense fallback={<p role="status">글을 불러오는 중…</p>}>
@@ -29,7 +31,7 @@ function OwnerArea({ write = false }: { write?: boolean }) {
           {failed && <span role="alert">로그아웃에 실패했습니다. 다시 시도해 주세요.</span>}
         </div>
       )}
-      {write ? <OpenWriter /> : <DraftList />}
+      {write ? <OpenWriter /> : settings ? <BlogSettings /> : <DraftList />}
     </Suspense>
   }
 
