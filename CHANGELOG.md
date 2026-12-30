@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.1](https://github.com/devy1540/devy1540.github.io/compare/v1.45.0...v1.45.1) (2026-12-30)
+
+
+### 문서
+
+* **blog:** 블로그 기본 정보와 공유 설정 변경 ([0629411](https://github.com/devy1540/devy1540.github.io/commit/06294112c02d70fdfe9740cdf984eb9c3546bd8c))
+
 ## [1.45.0](https://github.com/devy1540/devy1540.github.io/compare/v1.44.1...v1.45.0) (2026-12-30)
 
 
