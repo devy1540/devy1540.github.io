@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.0](https://github.com/devy1540/devy1540.github.io/compare/v1.41.1...v1.42.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **sidebar:** 더보기 메뉴에 GitHub 로그인 추가 ([#291](https://github.com/devy1540/devy1540.github.io/issues/291)) ([195ea0e](https://github.com/devy1540/devy1540.github.io/commit/195ea0e135c287a5b80c83ddaddf09d23631ab1d))
+
 ## [1.41.1](https://github.com/devy1540/devy1540.github.io/compare/v1.41.0...v1.41.1) (2026-12-30)
 
 
