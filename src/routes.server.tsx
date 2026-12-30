@@ -12,8 +12,7 @@ import { AnalyticsPage } from "./pages/AnalyticsPage"
 import { AboutPage } from "./pages/AboutPage"
 import { ProjectDetailPage } from "./pages/ProjectDetailPage"
 import { PrivacyPage } from "./pages/PrivacyPage"
-import { AdminPage } from "./pages/admin/AdminPage"
-import { AdminCallbackPage } from "./pages/admin/AdminCallbackPage"
+import { AdminPage, NewPostPage } from "./pages/admin/AdminPage"
 
 export function createServerRoutes(): RouteObject[] {
   const childRoutes: RouteObject[] = [
@@ -37,7 +36,7 @@ export function createServerRoutes(): RouteObject[] {
         ...childRoutes,
         { path: "en", children: childRoutes },
         { path: "admin", element: <AdminPage /> },
-        { path: "admin/callback", element: <AdminCallbackPage /> },
+        { path: "admin/write", element: <NewPostPage /> },
         { path: "*", element: <NotFoundPage /> },
       ],
     },

@@ -14,7 +14,7 @@ export type RouteComponentKey =
   | "project"
   | "privacy"
   | "admin"
-  | "adminCallback"
+  | "writer"
 
 export type ResolvedRouteComponents = Partial<Record<RouteComponentKey, ComponentType>>
 
@@ -28,8 +28,8 @@ const factories: Record<RouteComponentKey, () => Promise<{ Component: ComponentT
   about: () => import("../pages/AboutPage").then((module) => ({ Component: module.AboutPage })),
   project: () => import("../pages/ProjectDetailPage").then((module) => ({ Component: module.ProjectDetailPage })),
   privacy: () => import("../pages/PrivacyPage").then((module) => ({ Component: module.PrivacyPage })),
-  admin: () => import("../pages/admin/AdminPage").then((module) => ({ Component: module.AdminPage })),
-  adminCallback: () => import("../pages/admin/AdminCallbackPage").then((module) => ({ Component: module.AdminCallbackPage })),
+  admin: () => import("../pages/admin/AdminPage").then(m => ({ Component: m.AdminPage })),
+  writer: () => import("../pages/admin/AdminPage").then(m => ({ Component: m.NewPostPage })),
 }
 
 
@@ -56,7 +56,7 @@ export function getRouteComponentKey(pathname: string): RouteComponentKey | null
   if (path.startsWith("/about/projects/")) return "project"
   if (path === "/privacy") return "privacy"
   if (path === "/admin") return "admin"
-  if (path === "/admin/callback") return "adminCallback"
+  if (path === "/admin/write") return "writer"
   return null
 }
 

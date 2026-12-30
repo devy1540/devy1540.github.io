@@ -4,6 +4,7 @@ import { assertValidPostDates } from "@/lib/post-dates"
 import { parseFrontmatter } from "@/lib/post-frontmatter"
 import { getReadingMinutes } from "@/lib/reading-time"
 import { createRetryableLoader } from "@/lib/async-loader"
+import type { LocalPost } from "@/types/writer"
 
 const postFiles = import.meta.glob("/content/posts/*/*.md", {
   query: "?post-meta",
@@ -17,6 +18,16 @@ const postBodies = import.meta.glob("/content/posts/*/*.md", {
 }) as Record<string, () => Promise<string>>
 
 const contentCache = new Map<string, string>()
+const localSearch: Record<string, string> = {}
+export function seedLocalPosts(posts: LocalPost[]) {
+  for (const { slug, raw } of posts) {
+    const path = postKey(slug, "ko")
+    if (path in postFiles) continue
+    postFiles[path] = raw
+    contentCache.set(path, raw)
+    localSearch[slug] = parseFrontmatter(raw).content.toLowerCase()
+  }
+}
 const contentLoaders = new Map<string, () => Promise<void>>()
 const contentErrors = new Set<string>()
 const listeners = new Set<() => void>()
@@ -93,6 +104,7 @@ export async function loadPostSearch(language: Language) {
   notify()
   try {
     searchText[language] = (await searchLoaders[language]()).default
+    if (import.meta.env.DEV && language === "ko") Object.assign(searchText[language]!, localSearch)
     searchStatus[language] = "ready"
   } catch {
     searchStatus[language] = "error"

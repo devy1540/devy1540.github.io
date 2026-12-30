@@ -1,0 +1,49 @@
+.post-editor {
+  margin-top: -21px;
+}
+
+.post-editor:focus-within .post-editor-tools {
+  border-bottom-color: var(--ring);
+}
+
+.post-editor-tools button[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-foreground);
+  box-shadow: inset 0 -2px var(--foreground);
+}
+
+@media (min-width: 640px) {
+  .post-editor-tools [data-divider] {
+    position: relative;
+    margin-left: 13px;
+  }
+
+  .post-editor-tools [data-divider]::before {
+    content: "";
+    position: absolute;
+    left: -8px;
+    height: 16px;
+    border-left: 1px solid var(--border);
+  }
+}
+
+.post-editor .ProseMirror {
+  min-height: 12rem;
+  outline: none;
+  caret-color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.post-editor .ProseMirror[data-empty="true"]::before {
+  content: "본문을 입력하세요";
+  color: var(--muted-foreground);
+  pointer-events: none;
+  position: absolute;
+}
+
+@media (pointer: coarse) {
+  .post-editor-tools button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

@@ -3,12 +3,20 @@ import { AppProviders } from "./app-shell"
 import { App } from "./App"
 import { createRoutes, preloadRouteComponents } from "./routes"
 import "./index.css"
-import { seedPostHydrationData } from "./lib/posts"
+import { seedPostHydrationData, seedLocalPosts } from "./lib/posts"
+import { localWriter, loadLocalPublications } from "./lib/admin/writer"
 import { AppLoadError } from "./pages/ErrorPage"
 import { getRouteLanguage } from "./lib/i18n-routing"
 
 async function start() {
   const root = document.getElementById("root")!
+  if (import.meta.env.DEV && localWriter) {
+    try {
+      seedLocalPosts(await loadLocalPublications())
+    } catch {
+      // A reader without the local owner session sees only repository posts.
+    }
+  }
   const fallback404 = root.dataset.prerenderRoute === "/404/"
   const postData = document.getElementById("post-hydration-data")?.textContent
   if (postData) {

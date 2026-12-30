@@ -4,9 +4,11 @@ import react from "@vitejs/plugin-react"
 import { postAssetsPlugin } from "./scripts/post-assets"
 import { imageAssetsPlugin } from "./scripts/image-assets"
 import { previewPagesPlugin } from "./scripts/preview-pages"
+import { localWriterPlugin } from "./scripts/local-writer"
 
 export default defineConfig({
   plugins: [
+    localWriterPlugin(),
     postAssetsPlugin(),
     imageAssetsPlugin(),
     previewPagesPlugin(),

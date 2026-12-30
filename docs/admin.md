@@ -1,92 +1,43 @@
 # 어드민(관리자) 기능 셋업 가이드
 
-GitHub OAuth로 로그인한 관리자가 블로그 페이지 안에서 글의 **초안(draft) ↔ 발행** 상태를 전환할 수 있는 기능입니다.
+## 로컬에서 글쓰기
 
-## 동작 구조
+1. 저장소에서 `pnpm dev:writer`를 실행합니다. 로컬 글쓰기 서버는 `127.0.0.1:5178`에서만 실행됩니다.
+2. `cat ~/.local/share/devy-writer/login.txt`로 이 컴퓨터에 저장된 일회용 주소를 확인하고 브라우저에서 엽니다. 주소를 공유하지 마세요. 사용할 때마다 새 주소로 바뀌고 서버 재시작 시 기존 세션이 만료됩니다.
+3. 제목과 본문을 입력합니다. 일반 본문에서 Enter 한 번은 줄바꿈, 두 번은 새 문단입니다. 자동 저장되며 ⌘S 또는 Ctrl+S로 즉시 저장할 수 있습니다. 표와 HTML 등 일반 편집에서 변환될 수 있는 글은 마크다운 원문으로 편집합니다.
+4. **미리보기**에서 결과를 확인합니다. **로컬 발행**에서 주소와 요약을 정하면 로컬 글 목록과 상세 화면에서 확인할 수 있습니다. **관리자** 메뉴에서 초안을 다시 열 수 있습니다.
 
-```
-[블로그 SPA]                 [외부 토큰 교환 API]             [GitHub]
-  /admin 에서 로그인 클릭 ───────────────────────────────────▶ OAuth authorize
-  ◀──────────── redirect /admin/callback?code=… ──────────────
-  code 전달 ──────────▶ client_secret으로 교환 ──▶ access_token
-  ◀──────────────────── access_token ────────────
-  GET /user → login === devy1540 확인 → 관리 UI 노출
-  draft 토글 ─────────────────────────────────▶ Contents API 커밋
-                                                   └▶ Actions 재빌드/재배포 (수 분)
-```
+초안은 `~/.local/share/devy-writer/drafts/`에 JSON으로, 로컬 발행본은 같은 상위 폴더의 `posts/`에 Markdown으로 저장됩니다. 창을 닫거나 서버를 꺼도 남습니다. 이 파일들은 GitHub에 전송되지 않습니다.
 
-> ⚠️ draft 글은 프로덕션 번들에 포함되지 않으므로, 관리 화면의 글 목록은 GitHub API로
-> 직접 조회합니다. 토글은 `.md` frontmatter의 `draft` 값을 커밋하며, **즉시 반영이 아니라
-> 재빌드 후** 사이트에 반영됩니다.
+`pnpm test:writer`는 별도의 임시 폴더에서 글쓰기와 접근 제한을 확인합니다. 일반 `pnpm dev`와 프로덕션 빌드에는 로컬 글쓰기 서버가 없습니다.
 
----
+## 이 Mac의 GitHub 계정으로 실제 발행하기
 
-## 1. GitHub OAuth App 등록
+1. `gh auth status`로 현재 GitHub 계정이 블로그 소유자인지 확인합니다. 필요한 경우 `gh auth login`으로 로그인합니다.
+2. `pnpm dev:github`를 실행합니다. 이 모드는 127.0.0.1의 5179 포트를 사용합니다.
+3. `~/.local/share/devy-github-writer/login.txt`에 표시된 일회용 주소를 엽니다. 이 주소는 공유하지 마세요. 이 서버는 GitHub CLI로 현재 사용자의 고유 ID를 확인하며, 초안은 같은 폴더의 `drafts/`에 저장합니다.
+4. **GitHub 발행**을 누르고 글 주소와 요약을 확인합니다. **GitHub에 공개**를 누르면 본문과 글 정보가 공개 저장소에 올라갑니다. 게시할 의도가 있는 글에만 사용하세요.
 
-1. https://github.com/settings/developers → **New OAuth App**
-2. 입력:
-   - **Application name**: `devy-blog-admin` (자유)
-   - **Homepage URL**: `https://dev.devy.dev`
-   - **Authorization callback URL**: `https://dev.devy.dev/admin/callback/`
-     - 로컬 테스트도 하려면 **Add another callback URL**로 `http://localhost:5173/admin/callback/` 추가
-3. 생성 후 **Client ID** 복사. **Generate a new client secret**으로 secret도 발급(한 번만 표시되니 보관).
+## 운영 사이트에 로그인하기
 
-> client_id는 공개되어도 되는 값입니다. client_secret은 절대 프론트/저장소에 두지 말고 토큰 교환 API에서만 관리하세요.
+`https://dev.devy.dev/admin/`에서 **GitHub로 로그인**을 선택합니다. 소유자 고유 ID가 일치해야 글을 쓸 수 있습니다. 새 글은 `/admin/write/`에서 작성하고, **관리자** 메뉴에서 저장한 초안과 발행 요청을 확인합니다. 브라우저에는 GitHub 액세스 토큰을 전달하지 않습니다.
 
----
+로컬 테스트와 Mac의 GitHub 발행 모드, 운영 서버는 초안을 따로 저장합니다. 로컬 초안은 자동으로 업로드되지 않습니다.
 
-## 2. 외부 토큰 교환 API 준비
+## 공개 및 수정
 
-이 저장소는 OAuth 토큰 교환 서버를 포함하지 않습니다. 별도로 운영하는 HTTPS API가
-`POST { "code": "..." }` 요청을 받아 GitHub OAuth App의 `client_secret`으로 토큰을 교환하고,
-성공 시 `{ "access_token": "..." }`을 반환해야 합니다. API에서는 허용 Origin을
-`https://dev.devy.dev`로 제한하고 `client_secret`을 서버 측 시크릿으로 관리하세요.
+- 발행을 확인하면 공개 브랜치와 PR이 생성됩니다. 공개된 내용은 병합 전에 이미 GitHub에서 볼 수 있습니다. 초안에 비밀이나 개인정보를 포함하지 마세요.
+- 대상은 `devy1540/devy1540.github.io`의 `content/posts/ko/<slug>.md` 한 파일입니다. 같은 주소의 다른 글을 덮어쓰지 않습니다.
+- 필수 검사를 통과하면 자동 병합되어 Pages 배포가 시작됩니다. 자동 병합을 설정하지 못했다면 화면에 표시된 PR에서 검사 결과를 확인하고 직접 병합합니다. PR 생성과 배포 완료는 별개입니다.
+- 편집기로 발행한 글은 해당 초안을 다시 열어 수정합니다. 이전 PR이 열려 있다면 먼저 병합 결과를 확인합니다. 저장소에서 파일을 직접 변경한 경우 수정본으로 덮어쓰지 않습니다.
+- 로그인이 만료되면 기존 탭을 유지한 채 새 탭에서 로그인하고 저장을 다시 시도합니다.
 
----
+## 로그인 서버 운영
 
-## 3. 환경변수 설정
+GitHub Pages와 인증 서버는 별도로 배포합니다. Pages에 서버 시크릿을 넣지 않습니다.
 
-`.env.production`에 채웁니다(둘 다 공개 가능 값이라 커밋해도 됩니다):
-
-```dotenv
-VITE_GITHUB_CLIENT_ID=Iv1.xxxxxxxxxxxx
-VITE_OAUTH_PROXY_URL=https://<your-token-exchange-api>
-```
-
-비어 있으면 `/admin` 진입 시 "미설정" 안내가 표시됩니다(앱은 정상 빌드/동작).
-
----
-
-## 4. 빌드 & 배포
-
-```bash
-pnpm build      # /admin, /admin/callback 정적 셸도 함께 프리렌더됨
-git commit && git push   # main 푸시 → GitHub Actions 배포
-```
-
----
-
-## 5. 사용
-
-1. `https://dev.devy.dev/admin` 접속 → **GitHub로 로그인**
-2. 인증되면 글 목록이 뜨고, 각 글의 **초안으로 / 발행하기** 버튼으로 토글
-3. 토글 시 frontmatter가 커밋되고, 재빌드 후 반영(목록 상단에 안내)
-4. 로그인하면 사이드바에도 **관리자** 메뉴가 나타남
-
----
-
-## 보안 메모
-
-- 관리자 판정은 `src/lib/admin/config.ts`의 `ADMIN_LOGIN`(현재 `devy1540`)과 일치하는 GitHub 계정만 통과.
-  UI 가드일 뿐 아니라, **토큰이 없으면 어떤 변경도 불가능**하므로 실질 권한은 토큰이 강제합니다.
-- OAuth scope는 `public_repo`(공개 repo 쓰기)로 최소화.
-- access_token은 `sessionStorage`에 저장 → 탭을 닫으면 사라집니다. (XSS 노출 리스크는 1인 관리자 기준 수용)
-- client_secret은 외부 토큰 교환 API에만 존재해야 하며 저장소/번들에 포함하면 안 됩니다.
-
-## 로컬 개발
-
-```bash
-# .env.development 에 client_id / 프록시 URL 채우고
-pnpm dev
-# OAuth App callback에 http://localhost:5173/admin/callback/ 가 등록되어 있어야 함
-```
+1. 블로그 저장소에만 설치된 GitHub App에 `https://dev.devy.dev/__writer/callback`을 정확히 일치하는 콜백으로 추가합니다. Contents와 Pull requests의 읽기 및 쓰기 권한이 필요합니다.
+2. 비공개 Cloudflare D1 데이터베이스에 `worker/schema.sql`을 적용하고 Worker에 `DB`로 연결합니다. GitHub App의 클라이언트 시크릿은 Worker의 암호화된 시크릿 `GITHUB_CLIENT_SECRET`에만 설정합니다.
+3. `pnpm exec esbuild worker/index.ts --bundle --format=esm --platform=browser --outfile=dist-worker/index.js`로 빌드합니다. 모듈 형식 Worker를 배포하고 프록시된 호스트의 `dev.devy.dev/__writer/*` 경로만 연결합니다. 해당 경로에는 응답 캐시를 사용하지 않습니다.
+4. 로그인하지 않은 브라우저에서 `/__writer/session`의 authenticated 값이 false이고 `/__writer/drafts`가 401인지 확인합니다. 소유자로 로그인해 초안을 저장하고 새로고침한 뒤 복원되는지 확인합니다.
+5. `pnpm test:owner`는 외부 요청을 대체해 OAuth, 권한, 초안 버전, GitHub 충돌 처리와 자동 병합을 검사합니다. `pnpm test:browser`도 실제 발행 요청을 전송하지 않습니다.

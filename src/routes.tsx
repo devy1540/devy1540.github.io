@@ -44,7 +44,7 @@ export function createRoutes(resolvedComponents: ResolvedRouteComponents = {}, f
         ...childRoutes,
         { path: "en", children: childRoutes.map((route) => route.id ? { ...route, id: `${route.id}-en` } : route) },
         { path: "admin", ...routeComponent("admin", resolvedComponents) },
-        { path: "admin/callback", ...routeComponent("adminCallback", resolvedComponents) },
+        { path: "admin/write", ...routeComponent("writer", resolvedComponents) },
         { path: "*", element: <NotFoundPage /> },
       ],
     },
