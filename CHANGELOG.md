@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.0](https://github.com/devy1540/devy1540.github.io/compare/v1.39.0...v1.40.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **editor:** 기존 한국어·영어 글을 원래 주소로 수정하고 재발행 ([#281](https://github.com/devy1540/devy1540.github.io/issues/281)) ([f23a8c4](https://github.com/devy1540/devy1540.github.io/commit/f23a8c4ba36e342001527946b812831de9c26291))
+
 ## [1.39.0](https://github.com/devy1540/devy1540.github.io/compare/v1.38.1...v1.39.0) (2026-12-30)
 
 
