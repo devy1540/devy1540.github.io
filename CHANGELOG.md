@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.0](https://github.com/devy1540/devy1540.github.io/compare/v1.43.2...v1.44.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **sidebar:** 관리자 섹션과 더보기 로그아웃 추가 ([#301](https://github.com/devy1540/devy1540.github.io/issues/301)) ([01925ae](https://github.com/devy1540/devy1540.github.io/commit/01925aef48cad81eb583a0a0fe2872062c777e79))
+
 ## [1.43.2](https://github.com/devy1540/devy1540.github.io/compare/v1.43.1...v1.43.2) (2026-12-30)
 
 
