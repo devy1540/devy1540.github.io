@@ -1,6 +1,31 @@
 import settings from "../../content/settings.json" with { type: "json" }
 import { expect, test } from "@playwright/test"
 
+test("관리자 진입 시 본문 테두리 없이 키보드 포커스를 이어간다", async ({ page, baseURL }) => {
+  await page.context().addCookies([{ name: "devy_signed_in", value: "1", url: baseURL! }])
+  await page.route("**/__writer/session", route => route.fulfill({ json: { authenticated: true } }))
+  let releaseDrafts!: () => void
+  const drafts = new Promise<void>(resolve => { releaseDrafts = resolve })
+  await page.route("**/__writer/drafts", async route => {
+    await drafts
+    await route.fulfill({ json: [] })
+  })
+  await page.goto("/")
+  await page.getByRole("link", { name: "관리자", exact: true }).press("Enter")
+  await expect(page.getByText("초안을 불러오는 중…")).toBeVisible()
+  const main = page.locator("#main-content")
+  await expect(main).toBeFocused()
+  await expect(main).toHaveCSS("outline-style", "none")
+  await page.keyboard.press("Tab")
+  const logout = page.getByRole("button", { name: "로그아웃" })
+  await expect(logout).toBeFocused()
+  await expect(logout).not.toHaveCSS("box-shadow", "none")
+  releaseDrafts()
+  await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeVisible()
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeFocused()
+})
+
 test("관리자는 GitHub 연결 후에만 초안을 열고 공개를 확인한 뒤 발행한다", async ({ page, baseURL }) => {
   let signedIn = false
   let revision = 0
