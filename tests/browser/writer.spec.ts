@@ -1,18 +1,29 @@
 import settings from "../../content/settings.json" with { type: "json" }
-import { expect, test } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
+
+async function delayDrafts(page: Page, drafts: { id: string; title: string; date: string }[] = []) {
+  await page.route("**/__writer/session", route => route.fulfill({ json: { authenticated: true } }))
+  let release!: () => void
+  const pending = new Promise<void>(resolve => { release = resolve })
+  await page.route("**/__writer/drafts", async route => {
+    await pending
+    await route.fulfill({ json: drafts })
+  })
+  return release
+}
 
 test("관리자 진입 시 본문 테두리 없이 키보드 포커스를 이어간다", async ({ page, baseURL }) => {
   await page.context().addCookies([{ name: "devy_signed_in", value: "1", url: baseURL! }])
-  await page.route("**/__writer/session", route => route.fulfill({ json: { authenticated: true } }))
-  let releaseDrafts!: () => void
-  const drafts = new Promise<void>(resolve => { releaseDrafts = resolve })
-  await page.route("**/__writer/drafts", async route => {
-    await drafts
-    await route.fulfill({ json: [] })
-  })
+  const releaseDrafts = await delayDrafts(page)
   await page.goto("/")
   await page.getByRole("link", { name: "관리자", exact: true }).press("Enter")
-  await expect(page.getByText("초안을 불러오는 중…")).toBeVisible()
+  const loading = page.getByRole("status", { name: "초안을 불러오는 중" })
+  await expect(loading).toBeVisible()
+  await expect(loading).toHaveText("")
+  await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeVisible()
+  const search = page.getByLabel("기존 글 검색")
+  await expect(search).toBeVisible()
+  const searchTop = await search.evaluate(el => el.getBoundingClientRect().top)
   const main = page.locator("#main-content")
   await expect(main).toBeFocused()
   await expect(main).toHaveCSS("outline-style", "none")
@@ -21,11 +32,32 @@ test("관리자 진입 시 본문 테두리 없이 키보드 포커스를 이어
   await expect(logout).toBeFocused()
   await expect(logout).not.toHaveCSS("box-shadow", "none")
   releaseDrafts()
-  await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeVisible()
+  await expect(page.getByText("아직 저장한 글이 없습니다.")).toBeVisible()
+  await expect(loading).toHaveCount(0)
+  expect(await search.evaluate(el => el.getBoundingClientRect().top)).toBe(searchTop)
   await page.keyboard.press("Tab")
   await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeFocused()
   await page.keyboard.press("Tab")
   await expect(page.getByRole("link", { name: "블로그 설정" })).toBeFocused()
+})
+
+test("모바일 초안 스켈레톤은 모션 감소를 따르고 목록이 도착해도 검색을 유지한다", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 720 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const releaseDrafts = await delayDrafts(page, [{ id: "first", title: "저장한 테스트 글", date: "2026-12-30" }])
+  await page.goto("/admin/")
+  const loading = page.getByRole("status", { name: "초안을 불러오는 중" })
+  await expect(loading.locator('[data-slot="skeleton"]').first()).toHaveCSS("animation-name", "none")
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+  const search = page.getByLabel("기존 글 검색")
+  await search.fill("Spring")
+  const searchTop = await search.evaluate(el => el.getBoundingClientRect().top)
+  releaseDrafts()
+  await expect(page.getByRole("link", { name: /저장한 테스트 글/ })).toBeVisible()
+  await expect(loading).toHaveCount(0)
+  await expect(search).toHaveValue("Spring")
+  await expect(search).toBeFocused()
+  expect(await search.evaluate(el => el.getBoundingClientRect().top)).toBe(searchTop)
 })
 
 test("관리자는 GitHub 연결 후에만 초안을 열고 공개를 확인한 뒤 발행한다", async ({ page, baseURL }) => {

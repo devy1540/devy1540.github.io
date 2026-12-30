@@ -5,10 +5,9 @@ import { Button } from "@/components/ui/button"
 import { useMetaTags } from "@/hooks/useMetaTags"
 import { useAdminAuth } from "@/lib/admin/useAdminAuth"
 import { githubCliWriter, githubLoginPath, localWriter } from "@/lib/admin/writer"
+import { DraftList, OpenWriter } from "./WriterWorkspace"
 
 const BlogSettings = lazy(() => import("./BlogSettings").then(m => ({ default: m.BlogSettings })))
-const DraftList = lazy(() => import("./WriterWorkspace").then(m => ({ default: m.DraftList })))
-const OpenWriter = lazy(() => import("./WriterWorkspace").then(m => ({ default: m.OpenWriter })))
 
 function OwnerArea({ write = false }: { write?: boolean }) {
   const { isAdmin, status, logout } = useAdminAuth()
