@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.39.0](https://github.com/devy1540/devy1540.github.io/compare/v1.38.1...v1.39.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **design-system:** 공통 토큰 변경을 PR로 동기화하고 CI 검증 후 자동 병합 ([#279](https://github.com/devy1540/devy1540.github.io/issues/279)) ([2b7e789](https://github.com/devy1540/devy1540.github.io/commit/2b7e789ff63907c0da050d230ee262d597d949e9))
+
 ## [1.38.1](https://github.com/devy1540/devy1540.github.io/compare/v1.38.0...v1.38.1) (2026-12-30)
 
 
