@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.40.1](https://github.com/devy1540/devy1540.github.io/compare/v1.40.0...v1.40.1) (2026-12-30)
+
+
+### 문서
+
+* **blog:** test-post 글 수정 ([2dd5047](https://github.com/devy1540/devy1540.github.io/commit/2dd504707ee76e0555800f8972255e4a95e9441a))
+
+
+### 스타일
+
+* **design-system:** Circular Geometric 공통 토큰 동기화 ([#286](https://github.com/devy1540/devy1540.github.io/issues/286)) ([2891c58](https://github.com/devy1540/devy1540.github.io/commit/2891c58ced423b06894ca842cf5189beb48d0dd9))
+
 ## [1.40.0](https://github.com/devy1540/devy1540.github.io/compare/v1.39.0...v1.40.0) (2026-12-30)
 
 
