@@ -76,7 +76,7 @@ export function RootLayout() {
           <SidebarInset>
             <MobileHeader />
             <LanguageSuggestionBanner />
-            <main id="main-content" tabIndex={-1} className="min-w-0 px-4 md:px-20 py-8">
+            <main id="main-content" tabIndex={-1} className="min-w-0 px-4 md:px-20 py-8 not-target:focus:outline-hidden">
               <PageTransition>
                 <Outlet />
               </PageTransition>
