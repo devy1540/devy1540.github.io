@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.38.0](https://github.com/devy1540/devy1540.github.io/compare/v1.37.0...v1.38.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **admin:** GitHub 소유자 전용 글쓰기와 PR 발행 연동 ([#276](https://github.com/devy1540/devy1540.github.io/issues/276)) ([54c443f](https://github.com/devy1540/devy1540.github.io/commit/54c443fdbce30ce1c3c8e68b4fa9dfb18cefa90f))
+
 ## [1.37.0](https://github.com/devy1540/devy1540.github.io/compare/v1.36.0...v1.37.0) (2026-12-30)
 
 
