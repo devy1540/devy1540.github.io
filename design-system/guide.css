@@ -1,0 +1,43 @@
+:root {
+  color-scheme: light dark;
+  --text: light-dark(#191b20, #f4f4f5);
+  --muted: light-dark(#5c6574, #a3adbf);
+  --line: light-dark(#dee2ea, #393d45);
+  --surface: light-dark(#f5f7fa, #23252c);
+  --link: light-dark(#254fb6, #a2bbff);
+  background: light-dark(white, #16171a);
+  color: var(--text);
+  font: 16px/1.7 "Pretendard Variable", "Apple SD Gothic Neo", system-ui, sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  letter-spacing: -.015em;
+}
+body { margin: 0 auto; max-width: 72rem; padding: 0 clamp(1rem, 4vw, 3rem) 3rem }
+a { color: var(--link); text-underline-offset: 4px }
+header { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; padding: 1rem 0; border-bottom: 1px solid var(--line) }
+header a, nav a { color: inherit; text-decoration: none; font-size: .9rem }
+header strong { font-size: 1.25rem; letter-spacing: -.05em }
+.layout { display: grid; grid-template-columns: 13rem minmax(0, 1fr); gap: 4vw; padding-top: 2rem }
+nav { border-right: 1px solid var(--line); padding-right: 1rem }
+nav h2 { margin: 1.5rem 0 .35rem .75rem; color: var(--muted); font-size: .75rem; letter-spacing: .08em; text-transform: uppercase }
+nav ul { list-style: none; padding: 0; margin: 0 }
+nav a { display: block; padding: .4rem .75rem; border-radius: .5rem }
+nav a:hover, nav a[aria-current] { background: var(--surface); color: var(--link) }
+nav a[aria-current] { font-weight: 700 }
+main { max-width: 52rem; min-width: 0 }
+h1 { margin: 0; letter-spacing: -.04em; font-size: 2.1rem; line-height: 1.25 }
+main h2 { margin: 2rem 0 .5rem; font-size: 1.25rem }
+main p { margin: .8rem 0 1.25rem }
+main li { margin: .35rem 0 }
+code, pre { background: var(--surface); border-radius: .35rem; padding: .15rem .3rem; font: .875rem/1.7 ui-monospace, monospace }
+pre { padding: 1rem; overflow: auto }
+pre code { padding: 0 }
+iframe { display: block; box-sizing: border-box; border: 1px solid var(--line); border-radius: .75rem; background: white; color-scheme: light }
+iframe + p { font-size: .875rem }
+@media (max-width: 880px) {
+  .layout { display: block; padding-top: 0 }
+  nav { display: flex; overflow-x: auto; padding: .5rem 0; border: none; margin: 0 0 1rem }
+  nav ul { display: flex; flex: none }
+  nav h2 { display: none }
+  nav a { white-space: nowrap; padding: .6rem }
+}

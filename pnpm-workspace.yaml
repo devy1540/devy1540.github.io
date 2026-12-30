@@ -1,3 +1,5 @@
+allowBuilds:
+  esbuild: false
 # Package contents remain deduplicated in pnpm's machine-wide content store.
 # Keep the virtual store workspace-local for reliable ESM/type resolution.
 enableGlobalVirtualStore: false

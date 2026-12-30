@@ -1,3 +1,4 @@
+import { CollectionHeader } from "@/components/CollectionHeader"
 import { useCollectionFilters } from "@/hooks/useCollectionFilters"
 import { useMemo } from "react"
 import { AppLink } from "@/components/AppLink"
@@ -206,20 +207,11 @@ export function TagsPage() {
 
   return (
     <PageContainer variant="wide" className="@container/taxonomy">
-      <div className="mb-8 flex flex-col flex-wrap gap-4 @min-[32rem]/taxonomy:flex-row @min-[32rem]/taxonomy:items-end @min-[32rem]/taxonomy:justify-between">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">{t.common.tags}</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {t.tags.summary(posts.length, tagStats.length)}
-          </p>
-        </div>
-
-        {selectedStats && (
-          <Badge variant="outline" className="max-w-full whitespace-normal break-words rounded-full px-3 py-1 text-sm">
-            {t.tags.selectedLabel(selectedStats.tag)}
-          </Badge>
-        )}
-      </div>
+      <CollectionHeader
+        title={t.common.tags}
+        summary={t.tags.summary(posts.length, tagStats.length)}
+        selection={selectedStats ? t.tags.selectedLabel(selectedStats.tag) : undefined}
+      />
 
       <div className="mb-8 space-y-3">
         <div className="relative">
@@ -268,7 +260,7 @@ export function TagsPage() {
           <div className="@container/taxonomy-list min-w-0 space-y-9">
             <section>
               <div className="mb-3 flex items-center justify-between gap-4">
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <h2 className="dds-section-label">
                   {t.tags.topTags}
                 </h2>
                 <span className="hidden text-xs text-muted-foreground @min-[32rem]/taxonomy-list:inline">{t.tags.topTagsNote}</span>
@@ -305,7 +297,7 @@ export function TagsPage() {
             </section>
 
             <section>
-              <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              <h2 className="mb-4 dds-section-label">
                 {t.tags.topicGroups}
               </h2>
 
@@ -348,7 +340,7 @@ export function TagsPage() {
 
               {relatedTags.length > 0 && (
                 <div className="mb-6">
-                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  <h3 className="mb-3 dds-section-label">
                     {t.tags.relatedTags}
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
@@ -364,7 +356,7 @@ export function TagsPage() {
               )}
 
               <div>
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <h3 className="mb-3 dds-section-label">
                   {t.tags.recentPosts}
                 </h3>
                 <div className="border-t">

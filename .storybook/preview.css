@@ -1,0 +1,12 @@
+@source "../design-system";
+
+body.sb-show-main {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.dds-stage {
+  max-width: 72rem;
+  margin: auto;
+  padding: clamp(1rem, 5vw, 3rem);
+}

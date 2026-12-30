@@ -31,6 +31,12 @@ React, TypeScript, Vite로 만든 개인 기술 블로그입니다.<br>
 
 Devy Archive는 단순한 SPA가 아니라, GitHub Pages에서 안정적으로 동작하도록 hydrated SSG를 얹은 개인 기술 아카이브입니다. 글은 `content/posts/*.md`로 관리하고, 빌드 시 RSS, sitemap, route별 HTML, SEO metadata를 함께 생성합니다.
 
+## Devy Design System
+
+[디자인 가이드](https://dev.devy.dev/design-system/) · [Storybook](https://dev.devy.dev/storybook/) · [GitBook 연동과 운영](docs/design-system-operations.md)
+
+`pnpm storybook`으로 컴포넌트를 개발합니다. `pnpm build:pages`와 `pnpm preview`로 블로그 및 문서 속 예시를 함께 확인합니다.
+
 ## 주요 기능
 
 <table>

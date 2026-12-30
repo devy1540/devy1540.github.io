@@ -32,7 +32,7 @@ jobs:
       - run: pnpm type-check
       - run: pnpm test:post-dates
       - run: pnpm test:charts
-      - run: pnpm build
+      - run: pnpm build:pages
       - run: pnpm test:seo
       - run: pnpm test:loading
       - run: pnpm test:sitemap-lastmod

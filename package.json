@@ -6,6 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "storybook": "storybook dev -p 6006 --no-open --disable-telemetry",
+    "build:storybook": "storybook build --disable-telemetry -o dist/storybook && node scripts/storybook-embeds.mjs",
+    "build:pages": "pnpm build && pnpm build:storybook",
     "build": "tsc -b && vite build && vite build --ssr src/entry-server.tsx --outDir dist-ssr && node scripts/prerender.mjs",
     "preview": "vite preview",
     "lint": "eslint . --max-warnings 0",
@@ -50,6 +53,7 @@
   "devDependencies": {
     "@eslint/js": "^9.33.0",
     "@playwright/test": "^1.63.0",
+    "@storybook/react-vite": "10.6.11",
     "@tailwindcss/postcss": "^4.1.12",
     "@types/hast": "^3.0.4",
     "@types/node": "^25.5.0",
@@ -62,6 +66,7 @@
     "globals": "^17.4.0",
     "postcss": "^8.5.34",
     "sharp": "^0.35.5",
+    "storybook": "10.6.11",
     "tailwindcss": "^4.1.12",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.74.0",

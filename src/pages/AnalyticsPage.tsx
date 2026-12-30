@@ -222,7 +222,7 @@ export function AnalyticsPage() {
   return (
     <PageContainer className="@container/analytics">
       <section className="mb-8">
-        <h1 className="text-4xl font-bold tracking-tight mb-2">{t.common.analytics}</h1>
+        <h1 className="dds-page-title mb-2">{t.common.analytics}</h1>
         <div className="flex flex-col gap-3 @min-[40rem]/analytics:flex-row @min-[40rem]/analytics:items-center">
           <p className="min-w-0 text-muted-foreground flex-1">{t.analytics.description}</p>
           <div className="flex flex-wrap items-center gap-2">

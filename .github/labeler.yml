@@ -47,6 +47,10 @@
           - "src/components/**"
           - "src/layouts/**"
           - "src/index.css"
+          - ".storybook/**"
+          - "design-system/**"
+          - "docs/design-system/**"
+          - "gitbook-docs.yaml"
           - "src/components/ui/**"
 
 "area: i18n":

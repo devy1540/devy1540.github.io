@@ -1,3 +1,4 @@
+import { CollectionHeader } from "@/components/CollectionHeader"
 import { useCollectionFilters } from "@/hooks/useCollectionFilters"
 import { useMemo } from "react"
 import { AppLink } from "@/components/AppLink"
@@ -159,20 +160,11 @@ export function SeriesPage() {
 
   return (
     <PageContainer variant="wide" className="@container/taxonomy">
-      <div className="mb-8 flex flex-col flex-wrap gap-4 @min-[32rem]/taxonomy:flex-row @min-[32rem]/taxonomy:items-end @min-[32rem]/taxonomy:justify-between">
-        <div>
-          <h1 className="text-4xl font-bold tracking-tight">{t.common.series}</h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            {t.series.summary(posts.length, allSeries.length)}
-          </p>
-        </div>
-
-        {activeSeries && (
-          <Badge variant="outline" className="max-w-full whitespace-normal break-words rounded-full px-3 py-1 text-sm">
-            {t.series.selectedLabel(activeSeries.name)}
-          </Badge>
-        )}
-      </div>
+      <CollectionHeader
+        title={t.common.series}
+        summary={t.series.summary(posts.length, allSeries.length)}
+        selection={activeSeries ? t.series.selectedLabel(activeSeries.name) : undefined}
+      />
 
       <div className="mb-8 space-y-3">
         <div className="relative">
@@ -221,7 +213,7 @@ export function SeriesPage() {
           <div className="@container/taxonomy-list min-w-0 space-y-9">
             <section>
               <div className="mb-3 flex items-center justify-between gap-4">
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <h2 className="dds-section-label">
                   {t.series.topSeries}
                 </h2>
                 <span className="hidden text-xs text-muted-foreground @min-[32rem]/taxonomy-list:inline">{t.series.topSeriesNote}</span>
@@ -263,7 +255,7 @@ export function SeriesPage() {
             </section>
 
             <section>
-              <h2 className="mb-4 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+              <h2 className="mb-4 dds-section-label">
                 {t.series.topicGroups}
               </h2>
 
@@ -305,7 +297,7 @@ export function SeriesPage() {
               </p>
 
               <div className="mb-6">
-                <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <h3 className="mb-3 dds-section-label">
                   {t.series.readingPath}
                 </h3>
                 <div className="border-t">
@@ -333,7 +325,7 @@ export function SeriesPage() {
 
               {activeSeries.tags.length > 0 && (
                 <div className="mb-6">
-                  <h3 className="mb-3 text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                  <h3 className="mb-3 dds-section-label">
                     {t.series.relatedTags}
                   </h3>
                   <div className="flex flex-wrap gap-1.5">
