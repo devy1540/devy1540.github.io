@@ -21,6 +21,8 @@ test.beforeEach(async ({ page }) => {
 })
 
 async function setSidebar(page: Page, language: Language, collapsed: boolean) {
+  // HTML의 기본값 대신 이전 페이지에서 저장한 접힘 상태가 복원된 뒤 비교한다.
+  await expect(page.locator("html")).toHaveAttribute("data-sidebar-ready", "true")
   const sidebar = page.locator('[data-slot="sidebar"]').first()
   const state = collapsed ? "collapsed" : "expanded"
   if (await sidebar.getAttribute("data-state") !== state) {
