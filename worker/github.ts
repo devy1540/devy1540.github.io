@@ -1,3 +1,5 @@
+import { imageFile, parseSettings, prepareSettings, serializeSettings, settingsPath } from "../scripts/settings-data.ts"
+import type { SettingsSnapshot } from "../src/lib/site-settings.ts"
 import { articleRef, importArticle, slugPattern, WriterError } from "../scripts/writer-data.ts"
 import type { ArticleRef, Publication, WriterDraft } from "../src/types/writer.ts"
 
@@ -184,7 +186,53 @@ export async function publishPost(token: GitHubAccess, draft: WriterDraft, raw: 
   })
 }
 
-interface PostChange {
+export async function readSettings(token: GitHubAccess, version = "main"): Promise<SettingsSnapshot> {
+  const api = typeof token === "string" ? client(token) : token
+  const file = await api<{ type: string; path: string; sha: string; encoding: string; content: string }>(
+    `/contents/${settingsPath}?ref=${encodeURIComponent(version)}`,
+  )
+  if (file.path !== settingsPath || file.type !== "file" || !/^[a-f0-9]{40}$/.test(file.sha) || file.encoding !== "base64") {
+    throw new WriterError(409, "GitHub 설정 파일을 확인해 주세요.")
+  }
+  const raw = new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(file.content), c => c.charCodeAt(0)))
+  return { settings: parseSettings(raw), version: file.sha }
+}
+
+export async function publishSettings(token: GitHubAccess, input: unknown) {
+  const api = typeof token === "string" ? client(token) : token
+  const main = await api<MainCommit>("/commits/main")
+  const current = await readSettings(api, main.sha)
+  const next = await prepareSettings(input, current)
+  const previous = current.settings.image
+  const image = next.settings.image
+  if ((previous || image) && (await fileAt(api, imageFile, main.sha))?.sha !== (previous || undefined)) {
+    throw new WriterError(409, "GitHub의 공유 이미지가 설정과 다릅니다. 파일을 확인해 주세요.")
+  }
+
+  // Use one branch per base version to prevent two tabs from publishing conflicting settings.
+  let branch = `writer/${await digest("SHA-256", settingsPath + ":" + current.version)}`
+  let pull: Pull | undefined
+  // A closed PR may leave its branch behind. Start a new branch without overwriting it.
+  for (;;) {
+    const [latest] = await api<Pull[]>(`/pulls?state=all&base=main&head=devy1540:${branch}&per_page=1`)
+    if (!latest) break
+    validatePull(latest, branch)
+    if (latest.state === "open") {
+      pull = latest
+      break
+    }
+    branch = `writer/${await digest("SHA-256", branch + ":" + latest.number)}`
+  }
+  return submitChange(api, {
+    path: settingsPath, slug: "settings", title: "docs(blog): 블로그 기본 정보와 공유 설정 변경",
+    main, branch, pull, previous: current.version, sha: next.version,
+    change: { kind: "modified", raw: serializeSettings(next.settings) },
+    imageChange: image === previous ? undefined : { previous, image, upload: next.upload },
+  })
+}
+
+interface FileChange {
+  imageChange?: { previous: string; image: string; upload?: string }
   path: string
   slug: string
   branch: string
@@ -196,17 +244,27 @@ interface PostChange {
   change: { kind: "removed" } | { kind: "added" | "modified"; raw: string }
 }
 
-async function submitChange(api: GitHubApi, input: PostChange): Promise<Publication> {
-  const { path, slug, branch, main, title, sha, previous, change } = input
+async function submitChange(api: GitHubApi, input: FileChange): Promise<Publication> {
+  const { path, slug, branch, main, title, sha, previous, change, imageChange } = input
   let { pull } = input
   const remove = change.kind === "removed"
   // 완성된 커밋에만 새 브랜치를 연결한다. 중단 후 재시도 시 기존 브랜치를 덮어쓰지 않는다.
   async function createBranch() {
     const ref = await api<{ object: { sha: string } } | null>(`/git/ref/heads/${branch}`, undefined, 404)
     if (ref) return ref.object.sha
+    const entries: { path: string; mode: string; type: string; sha?: string | null; content?: string }[] = [
+      { path, mode: "100644", type: "blob", ...(remove ? { sha: null } : { content: change.raw }) },
+    ]
+    if (imageChange) {
+      const blob = imageChange.image ? await api<{ sha: string }>("/git/blobs", {
+        encoding: "base64", content: imageChange.upload,
+      }) : null
+      if ((blob?.sha ?? "") !== imageChange.image) throw new WriterError(409, "이미지 업로드 결과가 다릅니다.")
+      entries.push({ path: imageFile, mode: "100644", type: "blob", sha: blob?.sha ?? null })
+    }
     const tree = await api<{ sha: string }>("/git/trees", {
       base_tree: main.commit.tree.sha,
-      tree: [{ path, mode: "100644", type: "blob", ...(remove ? { sha: null } : { content: change.raw }) }],
+      tree: entries,
     })
     const commit = await api<{ sha: string }>("/git/commits", {
       message: title, tree: tree.sha, parents: [main.sha],
@@ -219,9 +277,17 @@ async function submitChange(api: GitHubApi, input: PostChange): Promise<Publicat
   const diff = await api<{ ahead_by: number; merge_base_commit: { sha: string }; files: Change[] }>(
     `/compare/${main.sha}...${head}`,
   )
-  const file = diff.files[0]
-  if (diff.ahead_by !== 1 || diff.files.length !== 1 || file?.filename !== path || file.status !== change.kind ||
+  const file = diff.files.find(f => f.filename === path)
+  if (imageChange) {
+    const uploaded = diff.files.find(f => f.filename === imageFile)
+    const kind = !imageChange.image ? "removed" : imageChange.previous ? "modified" : "added"
+    if (uploaded?.status !== kind || (imageChange.image && uploaded.sha !== imageChange.image)) {
+      throw new WriterError(409, "공유 이미지 변경이 요청과 다릅니다. 기존 PR을 확인해 주세요.")
+    }
+  }
+  if (diff.ahead_by !== 1 || diff.files.length !== (imageChange ? 2 : 1) || file?.filename !== path || file.status !== change.kind ||
     (!remove && file.sha !== sha)) {
+    if (pull && path === settingsPath) throw new WriterError(409, `다른 설정 변경 요청이 있습니다. GitHub PR #${pull.number}을 확인해 주세요.`)
     throw new WriterError(409, "브랜치의 변경 내용이 요청과 다릅니다. GitHub에서 확인해 주세요.")
   }
   if (diff.merge_base_commit.sha !== main.sha && previous !== (await fileAt(api, path, diff.merge_base_commit.sha))?.sha) {
@@ -230,7 +296,9 @@ async function submitChange(api: GitHubApi, input: PostChange): Promise<Publicat
   if (!pull) {
     pull = await api<Pull>("/pulls", {
       head: branch, base: "main", title,
-      body: `## 목적\n블로그 글을 ${remove ? "삭제" : "반영"}합니다.\n\n## 내용(의도 포함)\n\`${path}\` ${remove ? "파일만 삭제하고 다른 언어의 글과 초안은 유지합니다." : "파일에 발행할 글을 저장합니다."}\n\n## 성공기준\n- 글 파일 하나만 변경됩니다.\n- 필수 ci 검사를 통과합니다.`,
+      body: path === settingsPath
+        ? "## 목적\n블로그 설정을 반영합니다.\n\n## 내용(의도 포함)\n홈과 검색 및 공유 화면의 정보를 동기화합니다.\n\n## 성공기준\n- 설정과 요청한 이미지 외에는 변경이 없습니다.\n- CI에서 빌드 및 SEO 검사를 통과합니다."
+        : `## 목적\n블로그 글을 ${remove ? "삭제" : "반영"}합니다.\n\n## 내용(의도 포함)\n\`${path}\` ${remove ? "파일만 삭제하고 다른 언어의 글과 초안은 유지합니다." : "파일에 발행할 글을 저장합니다."}\n\n## 성공기준\n- 글 파일 하나만 변경됩니다.\n- 필수 ci 검사를 통과합니다.`,
     })
     validatePull(pull, branch)
     if (pull.head.sha !== head) throw new WriterError(409, "발행 도중 브랜치가 변경되었습니다. GitHub에서 확인해 주세요.")

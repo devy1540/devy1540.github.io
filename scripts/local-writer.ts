@@ -8,7 +8,9 @@ import type { Plugin } from "vite"
 import type { ArticleRef, LocalPost, WriterDraft } from "../src/types/writer"
 import { articleRef, assertOriginal, deletionTarget, draftDeletion, importArticle, postDeletion, uuid, slugPattern, WriterError, validDraft, renderPost } from "./writer-data.ts"
 import { checkCliOwner, githubCli } from "./github-cli.ts"
-import { deletePost, publishPost, readArticle } from "../worker/github.ts"
+import { deletePost, publishPost, publishSettings, readArticle, readSettings } from "../worker/github.ts"
+import { parseSettings, prepareSettings, settingsPath } from "./settings-data.ts"
+import type { SettingsSnapshot } from "../src/lib/site-settings.ts"
 
 async function readBody(req: IncomingMessage): Promise<unknown> {
   let text = ""
@@ -61,8 +63,23 @@ function openStore(root: string, github: boolean) {
     const raw = readFileSync(path, "utf8")
     return importArticle({ language, slug }, raw, createHash("sha256").update(raw).digest("hex"))
   }
+  const settingsFile = join(dir, "settings.json")
+  function localSettings(): SettingsSnapshot {
+    if (existsSync(settingsFile)) return JSON.parse(readFileSync(settingsFile, "utf8"))
+    const raw = readFileSync(join(root, settingsPath), "utf8")
+    return { version: createHash("sha256").update(raw).digest("hex"), settings: parseSettings(raw) }
+  }
   return {
     dir,
+    settings: () => github ? readSettings(githubCli) : localSettings(),
+    async saveSettings(input: unknown) {
+      if (github) return publishSettings(githubCli, input)
+      const current = localSettings()
+      const next = await prepareSettings(input, current)
+      if (localSettings().version !== current.version) throw new WriterError(409, "다른 탭에서 설정이 변경됐습니다.")
+      replaceFile(settingsFile, JSON.stringify(next))
+      return next
+    },
     published: () => [...published(), ...readdirSync(hidden).filter(name => /^(ko|en)\.[a-z0-9-]+$/.test(name))
       .map(name => ({ deleted: true, language: name.slice(0, 2), slug: name.slice(3) }))],
     list,
@@ -196,11 +213,13 @@ export function localWriterPlugin(): Plugin {
             return
           }
           if (github) await checkCliOwner()
+          if (req.method === "GET" && req.url === "/settings") return void res.end(JSON.stringify(await store.settings()))
           if (req.method === "GET" && req.url === "/drafts") res.end(JSON.stringify(store.list()))
           else if (req.method === "GET" && req.url === "/posts") res.end(JSON.stringify(store.published()))
           else if (req.method === "POST") {
             if (req.headers.origin !== origin || req.headers["content-type"] !== "application/json") throw new WriterError(403, "잘못된 요청입니다.")
             const draft = await readBody(req)
+            if (req.url === "/settings") return void res.end(JSON.stringify(await store.saveSettings(draft)))
             if (req.url === "/delete-preview") return void res.end(JSON.stringify(await store.previewDelete(articleRef(draft))))
             if (req.url === "/delete-post") return void res.end(JSON.stringify(await store.deletePost(draft)))
             if (req.url === "/delete-draft") return void res.end(JSON.stringify(store.deleteDraft(draft)))

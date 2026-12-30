@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
-import { PenLine } from "lucide-react"
+import { PenLine, Settings } from "lucide-react"
 import { AppLink } from "@/components/AppLink"
 import { PageContainer } from "@/components/PageContainer"
 import { Badge } from "@/components/ui/badge"
@@ -99,9 +99,10 @@ export function DraftList() {
   const drafts = data.filter(draft => !removed.includes(draft.id))
   const published = new Map(Array.from(localPublications, ([path, id]) => [id, path]))
   return <PageContainer variant="article">
-    <div className="flex items-center justify-between gap-2">
-      <h1 className="text-2xl font-bold tracking-tight">내 글</h1>
+    <div className="flex flex-wrap items-center gap-2">
+      <h1 className="mr-auto text-2xl font-bold tracking-tight">내 글</h1>
       <Button asChild size="sm"><AppLink to="/admin/write/"><PenLine />새 글 쓰기</AppLink></Button>
+      <Button asChild variant="outline" size="sm"><AppLink to="/admin/?view=settings"><Settings />블로그 설정</AppLink></Button>
     </div>
     <p className="mt-2 mb-6 text-sm text-muted-foreground">
       {localWriter ? "이 컴퓨터에 저장한 글입니다. 로컬 발행본은 GitHub에 올라가지 않습니다."

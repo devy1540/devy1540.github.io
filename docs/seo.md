@@ -4,6 +4,7 @@ React/Vite와 hydrated SSG 구조를 유지한다. Jekyll SEO Tag의 사이트 �
 
 ## 생성 규칙
 
+- `content/settings.json`과 `src/lib/site-settings.ts`에서 사이트 이름, 언어별 홈 문구와 공유 기본값을 관리한다. 관리 화면과 발행 절차는 [관리자 가이드](./admin.md#블로그-설정)를 참고한다.
 - `src/lib/seo.ts`: 사이트 이름·기본 설명·이미지, canonical 정규화, 메타태그, hreflang, 언어별 RSS 링크의 공통 규칙.
 - `src/lib/page-seo.ts`: 홈·글 목록·태그·시리즈·소개 등 고정 페이지의 제목·설명·언어 연결을 공유한다.
 - `src/lib/post-seo.ts`: 게시글 제목·설명·발행일·수정일·실제 번역 연결을 서버와 클라이언트에서 공유한다.

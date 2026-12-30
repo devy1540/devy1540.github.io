@@ -32,6 +32,10 @@ function setup(t) {
     }
     assert.equal(options.headers.Authorization, "Bearer private-test-token")
     if (url === "https://api.github.com/user") return Response.json({ id: github.user, login: "devy1540" })
+    if (new URL(url).pathname.endsWith("/contents/content/settings.json")) {
+      const content = readFileSync(new URL("../content/settings.json", import.meta.url), "base64")
+      return Response.json({ path: "content/settings.json", type: "file", sha: "a".repeat(40), encoding: "base64", content })
+    }
     const file = new URL(url).pathname.match(/\/contents\/(content\/posts\/(ko|en)\/my-post.md)$/)
     if (file && options.method === "GET") {
       const raw = `---\ntitle: "${file[2]} 원문"\ndate: "2025-02-01"\nupdated: "2026-01-01"\ntags: ["코드"]\nseries: "블로그"\nseriesOrder: 3\n---\n\n원문입니다.\n`
@@ -64,10 +68,11 @@ function setup(t) {
 test("임의의 state, 로그인 표시 쿠키, 같은 이름의 다른 계정으로는 로그인할 수 없다", async t => {
   const { call, login, github, db } = setup(t)
   assert.equal((await call("callback?code=test&state=wrong")).headers.get("location"), "/admin/?error=login")
-  for (const route of ["drafts", "save", "publish", "edit", "delete-preview", "delete-post", "delete-draft"]) {
+  for (const route of ["settings", "drafts", "save", "publish", "edit", "delete-preview", "delete-post", "delete-draft"]) {
     const res = await call(route, "devy_signed_in=1", route === "drafts" ? undefined : draft)
     assert.equal(res.status, 401)
   }
+  assert.equal((await call("settings")).status, 401)
   assert.equal(github.requests, 0)
   github.user = 42
   assert.equal((await login()).headers.get("location"), "/admin/?error=owner")
@@ -169,4 +174,15 @@ test("로그아웃과 만료는 서버에서 세션을 무효화한다", async t
   const second = await session()
   db.exec("UPDATE sessions SET expires=0")
   assert.equal((await call("save", second, draft)).status, 401)
+})
+
+test("설정 API는 소유자를 재확인하고 외부 출처의 저장 요청을 거부한다", async t => {
+  const { call, login, github } = setup(t)
+  const cookie = (await login()).headers.getSetCookie().find(c => c.startsWith("__Host-devy_writer=")).split(";")[0]
+  const snapshot = await (await call("settings", cookie)).json()
+  assert.equal(snapshot.version, "a".repeat(40))
+  assert.equal((await call("settings", cookie, snapshot, "https://example.org")).status, 403)
+  github.user = 42
+  assert.equal((await call("settings", cookie, snapshot)).status, 403)
+  assert.equal((await call("settings", cookie)).status, 401)
 })

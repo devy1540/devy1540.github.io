@@ -1,16 +1,16 @@
 import type { Language } from "../i18n/translations"
+import settings from "../../content/settings.json" with { type: "json" }
+import { imagePath, settingsError } from "./site-settings.ts"
 
-// Jekyll SEO Tag's site defaults + per-page overrides, shared by SSG and navigation.
+const error = settingsError(settings)
+if (error) throw new Error(error)
+
+const url = "https://dev.devy.dev"
 export const SITE = {
-  url: "https://dev.devy.dev",
-  name: "Devy Archive",
-  image: "https://dev.devy.dev/og-image.png?v=20260922-5",
-  imageAlt: "What works, and why. — Engineering notes by Devy",
-  description: {
-    ko: "Devy의 기술 블로그입니다. 백엔드·클라우드 인프라·AI 개발과 운영에서 겪은 문제와 해결 과정을 기록합니다.",
-    en: "Devy's technical blog about backend engineering, cloud infrastructure, and AI. Notes on development and operations problems and how they were solved.",
-  },
-} as const
+  ...settings,
+  url,
+  imageUrl: url + imagePath(settings.image),
+}
 
 export interface SeoOptions {
   title?: string
@@ -45,7 +45,7 @@ export function languageAlternates(paths?: SeoOptions["alternateUrls"]) {
 
 export function resolveSeo(options: SeoOptions, language: Language) {
   const title = options.title ? `${options.title} | ${SITE.name}` : SITE.name
-  const description = options.description || SITE.description[language]
+  const description = options.description || SITE[language].description
   const previewTitle = options.ogTitle || title
   const previewDescription = options.ogDescription || description
   const url = canonicalUrl(options.canonicalPath ?? options.url)
@@ -58,15 +58,15 @@ export function resolveSeo(options: SeoOptions, language: Language) {
     { key: "property", name: "og:type", content: options.type || "website" },
     { key: "property", name: "og:site_name", content: SITE.name },
     { key: "property", name: "og:locale", content: language === "ko" ? "ko_KR" : "en_US" },
-    { key: "property", name: "og:image", content: SITE.image },
+    { key: "property", name: "og:image", content: SITE.imageUrl },
     { key: "property", name: "og:image:width", content: "1200" },
     { key: "property", name: "og:image:height", content: "630" },
-    { key: "property", name: "og:image:alt", content: SITE.imageAlt },
+    { key: "property", name: "og:image:alt", content: SITE[language].imageAlt },
     { key: "name", name: "twitter:card", content: "summary_large_image" },
     { key: "name", name: "twitter:title", content: previewTitle },
     { key: "name", name: "twitter:description", content: previewDescription },
-    { key: "name", name: "twitter:image", content: SITE.image },
-    { key: "name", name: "twitter:image:alt", content: SITE.imageAlt },
+    { key: "name", name: "twitter:image", content: SITE.imageUrl },
+    { key: "name", name: "twitter:image:alt", content: SITE[language].imageAlt },
   ]
   if (options.type === "article" && !options.noindex) {
     if (options.datePublished) meta.push({ key: "property", name: "article:published_time", content: options.datePublished })
@@ -90,7 +90,7 @@ export function renderSeoHead(options: SeoOptions, language: Language) {
     ...seo.meta.map(tag => `<meta ${tag.key}="${tag.name}" content="${escapeMarkup(tag.content)}" data-seo="true" />`),
     `<link rel="canonical" href="${escapeMarkup(seo.url)}" data-seo="true" />`,
     ...seo.alternates.map(alt => `<link rel="alternate" hreflang="${alt.hreflang}" href="${escapeMarkup(alt.href)}" data-seo="true" />`),
-    `<link rel="alternate" type="application/rss+xml" title="${SITE.name} RSS" href="${seo.feedUrl}" data-seo="true" />`,
+    `<link rel="alternate" type="application/rss+xml" title="${escapeMarkup(SITE.name)} RSS" href="${seo.feedUrl}" data-seo="true" />`,
     `<link rel="sitemap" type="application/xml" title="Sitemap" href="${SITE.url}/sitemap.xml" />`,
   ].join("\n    ")
 }

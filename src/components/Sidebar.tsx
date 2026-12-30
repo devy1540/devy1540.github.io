@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/seo"
 import { useRef, useEffect, type CSSProperties } from "react"
 import { useLocation } from "react-router-dom"
 import { AppNavLink } from "@/components/AppLink"
@@ -107,9 +108,9 @@ function SidebarContents() {
             onClick={event => handleMobileNav(event, localizePath("/", language))}
             aria-hidden={collapsed || undefined}
             tabIndex={collapsed ? -1 : undefined}
-            className="sidebar-brand absolute left-2 text-lg font-bold tracking-tight hover:opacity-80"
+            className="sidebar-brand absolute left-2 right-10 truncate text-lg font-bold tracking-tight hover:opacity-80"
           >
-            Devy
+            {SITE.name}
           </AppNavLink>
           <Tooltip>
             <TooltipTrigger asChild>

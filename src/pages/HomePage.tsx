@@ -1,3 +1,4 @@
+import { SITE } from "@/lib/seo"
 import { useMemo } from "react"
 import { AppLink } from "@/components/AppLink"
 import { getAllPosts, getAllSeries, getAllTags } from "@/lib/posts"
@@ -42,14 +43,14 @@ export function HomePage() {
   return (
     <PageContainer>
       <StructuredData data={websiteStructuredData()} />
-      <StructuredData data={blogStructuredData(posts, language, t.meta.defaultDescription)} />
+      <StructuredData data={blogStructuredData(posts, language, SITE[language].description)} />
       {/* Hero */}
-      <section className="mb-10">
+      <section className="mb-10 [overflow-wrap:anywhere]">
         <h1 className="dds-page-title mb-2">
-          {t.home.title}
+          {SITE[language].slogan}
         </h1>
         <p className="text-muted-foreground">
-          {t.home.subtitle}
+          {SITE[language].intro}
         </p>
         <div className="flex gap-3 mt-4">
           <Button asChild>

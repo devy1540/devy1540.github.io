@@ -1,3 +1,4 @@
+import settings from "../../content/settings.json" with { type: "json" }
 import { expect, test } from "@playwright/test"
 
 test("관리자 진입 시 본문 테두리 없이 키보드 포커스를 이어간다", async ({ page, baseURL }) => {
@@ -23,6 +24,8 @@ test("관리자 진입 시 본문 테두리 없이 키보드 포커스를 이어
   await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeVisible()
   await page.keyboard.press("Tab")
   await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("link", { name: "블로그 설정" })).toBeFocused()
 })
 
 test("관리자는 GitHub 연결 후에만 초안을 열고 공개를 확인한 뒤 발행한다", async ({ page, baseURL }) => {
@@ -155,4 +158,45 @@ test("공개 글 삭제는 확인 문구를 입력한 후에만 해당 언어와
   await remove.click()
   await expect(dialog.getByRole("link", { name: "삭제 PR 보기" })).toBeVisible()
   expect(requests).toEqual([{ ...target, sha, confirmation: "삭제" }])
+})
+
+test("설정은 소유자에게만 보이고 최종 확인 후 두 언어를 한 번에 공개한다", async ({ page, baseURL }) => {
+  let signedIn = false
+  const requests: unknown[] = []
+  let reads = 0
+  await page.route("**/*", route => {
+    const req = route.request()
+    const url = new URL(req.url())
+    if (url.origin !== baseURL) return route.abort()
+    if (!url.pathname.startsWith("/__writer/")) return route.continue()
+    if (url.pathname === "/__writer/session") return route.fulfill({ json: { authenticated: signedIn } })
+    if (url.pathname !== "/__writer/settings") return route.abort()
+    if (req.method() === "GET") {
+      reads++
+      return route.fulfill({ json: { version: "current", settings } })
+    }
+    requests.push(req.postDataJSON())
+    return route.fulfill({ json: { url: "https://github.com/devy1540/devy1540.github.io/pull/1", autoMerge: true } })
+  })
+  await page.goto("/admin/?view=settings")
+  await expect(page.getByRole("button", { name: "GitHub로 로그인" })).toBeEnabled()
+  expect(reads).toBe(0)
+  signedIn = true
+  await page.reload()
+  await expect(page.getByLabel("블로그 이름")).toHaveValue(settings.name)
+  await page.getByLabel("슬로건").fill("바꿀 문구")
+  await page.getByRole("button", { name: "변경 취소" }).click()
+  await expect(page.getByLabel("슬로건")).toHaveValue(settings.ko.slogan)
+  await page.getByLabel("슬로건").fill("한국어 슬로건")
+  await page.getByRole("button", { name: "English" }).click()
+  await page.getByLabel("슬로건").fill("English slogan")
+  await page.getByRole("button", { name: "변경사항 저장" }).click()
+  const dialog = page.getByRole("dialog")
+  await expect(dialog).toContainText("GitHub에 즉시 공개")
+  expect(requests).toHaveLength(0)
+  await dialog.getByRole("button", { name: "GitHub에 공개" }).click()
+  await expect(page.getByRole("link", { name: "GitHub에서 공개 PR 보기" })).toBeVisible()
+  expect(requests).toEqual([{ version: "current", settings: {
+    ...settings, ko: { ...settings.ko, slogan: "한국어 슬로건" }, en: { ...settings.en, slogan: "English slogan" },
+  } }])
 })
