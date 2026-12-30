@@ -11,7 +11,7 @@ import { WriterSkeleton } from "./WriterSkeleton"
 const BlogSettings = lazy(() => import("./BlogSettings").then(m => ({ default: m.BlogSettings })))
 
 function OwnerArea({ write = false }: { write?: boolean }) {
-  const { isAdmin, status, logout } = useAdminAuth()
+  const { isAdmin, status, logout, loggingOut, logoutBlocked } = useAdminAuth()
   const [params] = useSearchParams()
   const settings = !write && params.get("view") === "settings"
   const edit = params.get("edit")
@@ -28,7 +28,7 @@ function OwnerArea({ write = false }: { write?: boolean }) {
       {!localWriter && (
         <div className="mx-auto mb-4 flex max-w-4xl items-center justify-end gap-2 text-sm text-muted-foreground">
           devy1540
-          <Button size="sm" variant="ghost" onClick={() => logout().catch(() => setFailed(true))}>
+          <Button size="sm" variant="ghost" disabled={loggingOut || logoutBlocked} onClick={() => logout().catch(() => setFailed(true))}>
             <LogOut />로그아웃
           </Button>
           {failed && <span role="alert">로그아웃에 실패했습니다. 다시 시도해 주세요.</span>}

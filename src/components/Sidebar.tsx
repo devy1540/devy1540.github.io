@@ -3,7 +3,7 @@ import { useRef, useEffect, type CSSProperties } from "react"
 import { useLocation } from "react-router-dom"
 import { AppNavLink } from "@/components/AppLink"
 import { useAppNavigate } from "@/hooks/useAppNavigate"
-import { Home, FileText, Tags, User, Library, BarChart3, ShieldCheck } from "lucide-react"
+import { Home, FileText, Tags, User, Library, BarChart3, Files, PenLine, Settings } from "lucide-react"
 import {
   Sidebar as SidebarRoot,
   SidebarContent,
@@ -44,7 +44,7 @@ export function AppSidebar() {
 }
 
 function SidebarContents() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
   const { language, t } = useLanguage()
   const { isAdmin } = useAdminAuth()
   const navigate = useAppNavigate()
@@ -71,20 +71,32 @@ function SidebarContents() {
     void navigate(to)
   }
 
-  const readingItems = [
-    { label: t.common.home, to: localizePath("/", language), basePath: "/", icon: navIcons.home },
-    { label: t.common.posts, to: localizePath("/posts", language), basePath: "/posts", icon: navIcons.posts },
-    { label: t.common.series, to: localizePath("/series", language), basePath: "/series", icon: navIcons.series },
-    { label: t.common.tags, to: localizePath("/tags", language), basePath: "/tags", icon: navIcons.tags },
-  ]
-  const blogItems = [
-    { label: t.common.about, to: localizePath("/about", language), basePath: "/about", icon: navIcons.about },
-    { label: t.common.analytics, to: localizePath("/analytics", language), basePath: "/analytics", icon: navIcons.analytics },
-  ]
+  const currentPath = stripLanguagePrefix(pathname).replace(/\/+$/, "") || "/"
+  function publicItem(key: keyof typeof navIcons, path: string) {
+    const active = currentPath === path || currentPath.startsWith(`${path}/`)
+    return { label: t.common[key], to: localizePath(path, language), icon: navIcons[key], active }
+  }
+
   const navGroups = [
-    { key: "reading", label: t.components.readingGroup, items: readingItems },
-    { key: "blog", label: t.components.blogGroup, items: blogItems },
+    { key: "reading", label: t.components.readingGroup, items: [
+      publicItem("home", "/"), publicItem("posts", "/posts"),
+      publicItem("series", "/series"), publicItem("tags", "/tags"),
+    ] },
+    { key: "blog", label: t.components.blogGroup, items: [
+      publicItem("about", "/about"), publicItem("analytics", "/analytics"),
+    ] },
   ]
+  if (isAdmin) {
+    const params = new URLSearchParams(search)
+    const settings = currentPath === "/admin" && params.get("view") === "settings"
+    const writing = currentPath === "/admin/write"
+    const editing = writing && params.has("edit")
+    navGroups.push({ key: "admin", label: t.components.adminGroup, items: [
+      { label: t.components.myPosts, to: "/admin/", icon: Files, active: (currentPath === "/admin" && !settings) || editing },
+      { label: t.components.newPost, to: "/admin/write/", icon: PenLine, active: writing && !editing },
+      { label: t.components.blogSettings, to: "/admin/?view=settings", icon: Settings, active: settings },
+    ] })
+  }
 
   const actions = [
     { key: "theme", label: t.components.toggleTheme, element: <ThemeToggle /> },
@@ -92,12 +104,6 @@ function SidebarContents() {
     { key: "language", label: t.components.toggleLanguage, element: <LanguageToggle /> },
     { key: "info", label: t.components.blogInfo, element: <SidebarInfoMenu onNavigate={handleMobileNav} /> },
   ]
-
-  function isActive(basePath: string) {
-    const currentPath = stripLanguagePrefix(pathname).replace(/\/+$/, "") || "/"
-    if (basePath === "/") return currentPath === "/"
-    return currentPath === basePath || currentPath.startsWith(`${basePath}/`)
-  }
 
   return (
     <SidebarRoot collapsible="icon" onMobileCloseAutoFocus={handleMobileCloseAutoFocus}>
@@ -137,12 +143,13 @@ function SidebarContents() {
                 <SidebarMenuItem key={item.to}>
                   <SidebarMenuButton
                     asChild
-                    isActive={isActive(item.basePath)}
+                    isActive={item.active}
                     tooltip={item.label}
                   >
                     <AppNavLink
                       to={item.to}
                       aria-label={item.label}
+                      aria-current={item.active ? "page" : false}
                       onClick={(e) => handleMobileNav(e, item.to)}
                     >
                       {({ isPending }) => (
@@ -155,16 +162,6 @@ function SidebarContents() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
-              {isAdmin && group.key === "blog" && (
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild isActive={isActive("/admin")} tooltip="관리자">
-                    <AppNavLink to="/admin" onClick={(e) => handleMobileNav(e, "/admin")}>
-                      <ShieldCheck />
-                      <span className="sidebar-menu-label">관리자</span>
-                    </AppNavLink>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>)}

@@ -215,6 +215,10 @@ export interface Translations {
     postsGroup: string
     readingGroup: string
     blogGroup: string
+    adminGroup: string
+    myPosts: string
+    newPost: string
+    blogSettings: string
     themeLight: string
     themeDark: string
     themeSystem: string
@@ -243,6 +247,10 @@ export interface Translations {
     keyboardShortcuts: string
     blogInfo: string
     githubLogin: string
+    logout: string
+    loggingOut: string
+    logoutBlocked: string
+    logoutFailed: string
     shortcutSearch: string
     shortcutSidebar: string
     shortcutHelp: string
@@ -469,6 +477,10 @@ export const ko: Translations = {
     postsGroup: "글",
     readingGroup: "읽기",
     blogGroup: "블로그",
+    adminGroup: "관리자",
+    myPosts: "내 글",
+    newPost: "새 글 쓰기",
+    blogSettings: "블로그 설정",
     themeLight: "라이트",
     themeDark: "다크",
     themeSystem: "시스템",
@@ -497,6 +509,10 @@ export const ko: Translations = {
     keyboardShortcuts: "단축키",
     blogInfo: "블로그 정보 더보기",
     githubLogin: "GitHub 로그인",
+    logout: "로그아웃",
+    loggingOut: "로그아웃 중…",
+    logoutBlocked: "변경사항을 저장하거나 취소한 뒤 로그아웃해 주세요.",
+    logoutFailed: "로그아웃에 실패했습니다. 다시 시도해 주세요.",
     shortcutSearch: "검색 열기",
     shortcutHelp: "단축키 안내 열기",
     shortcutSidebar: "사이드바 토글",
@@ -723,6 +739,10 @@ export const en: Translations = {
     postsGroup: "Posts",
     readingGroup: "Reading",
     blogGroup: "Blog",
+    adminGroup: "Admin",
+    myPosts: "My Posts",
+    newPost: "New Post",
+    blogSettings: "Blog Settings",
     themeLight: "Light",
     themeDark: "Dark",
     themeSystem: "System",
@@ -751,6 +771,10 @@ export const en: Translations = {
     keyboardShortcuts: "Keyboard Shortcuts",
     blogInfo: "More blog information",
     githubLogin: "Sign in with GitHub",
+    logout: "Sign out",
+    loggingOut: "Signing out…",
+    logoutBlocked: "Save or discard your changes before signing out.",
+    logoutFailed: "Could not sign out. Please try again.",
     shortcutSearch: "Open search",
     shortcutHelp: "Open shortcuts guide",
     shortcutSidebar: "Toggle sidebar",

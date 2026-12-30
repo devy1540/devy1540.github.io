@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import type { Language } from "@/i18n"
+import { useAdminAuth, useLogoutGuard } from "@/lib/admin/useAdminAuth"
 import { applyLocalSettings, githubCliWriter, localWriter, readSettings, saveSettings } from "@/lib/admin/writer"
 import { prepareShareImage } from "@/lib/admin/share-image"
 import { fieldLabels, imagePath, limits, settingsError, type HomeCopy, type SettingsSnapshot } from "@/lib/site-settings"
@@ -49,6 +50,8 @@ function SettingsEditor({ initial }: { initial: SettingsSnapshot }) {
   const data = upload ?? (settings.image ? base.upload : undefined)
   const image = data ? "data:image/jpeg;base64," + data : (githubCliWriter ? SITE.url : "") + imagePath(settings.image)
   const dirty = !publication && (!!upload || JSON.stringify(settings) !== JSON.stringify(base.settings))
+  const { loggingOut } = useAdminAuth()
+  useLogoutGuard(dirty || busy)
   const validation = settingsError(settings)
 
   useBeforeUnload(useCallback(event => {
@@ -131,7 +134,7 @@ function SettingsEditor({ initial }: { initial: SettingsSnapshot }) {
         </button>)}
     </div>
     <div className="grid gap-8 @min-[740px]:grid-cols-2 @min-[900px]:gap-14">
-      <fieldset className="min-w-0 space-y-5" disabled={busy || !!publication}>
+      <fieldset className="min-w-0 space-y-5" disabled={busy || loggingOut || !!publication}>
         {section === "기본 정보" ? <>
           {field("name")}{field("slogan")}{field("intro")}
         </> : section === "검색" ? <>

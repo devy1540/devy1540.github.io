@@ -4,6 +4,8 @@ import { githubCliWriter, localWriter, writerRequest, writerSignedIn } from "./w
 
 export function AdminAuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AdminStatus>("checking")
+  const [loggingOut, setLoggingOut] = useState(false)
+  const [logoutBlocked, setLogoutBlocked] = useState(false)
 
   useEffect(() => {
     if (localWriter) return
@@ -26,10 +28,19 @@ export function AdminAuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   async function logout() {
-    await writerRequest("logout", {})
-    window.location.replace("/admin/")
+    if (status !== "owner" || loggingOut || logoutBlocked) return
+    setLoggingOut(true)
+    try {
+      await writerRequest("logout", {})
+      setStatus("anonymous")
+      if (location.pathname.startsWith("/admin")) window.location.replace("/admin/")
+    } finally {
+      setLoggingOut(false)
+    }
   }
 
   const isAdmin = localWriter ? writerSignedIn : status === "owner"
-  return <AdminAuthContext.Provider value={{ status, isAdmin, logout }}>{children}</AdminAuthContext.Provider>
+  return <AdminAuthContext.Provider value={{ status, isAdmin, logout, loggingOut, logoutBlocked, setLogoutBlocked }}>
+    {children}
+  </AdminAuthContext.Provider>
 }

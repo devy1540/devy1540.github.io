@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentProps, type MouseEvent } from "react"
 import { AppLink, AppNavLink } from "@/components/AppLink"
-import { Ellipsis, Keyboard, LogIn, ShieldCheck } from "lucide-react"
+import { Ellipsis, Keyboard, LogIn, LogOut, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -22,7 +22,8 @@ type SidebarInfoMenuProps = ComponentProps<typeof Button> & {
 
 export function SidebarInfoMenu({ onNavigate, ...buttonProps }: SidebarInfoMenuProps) {
   const { language, t } = useLanguage()
-  const { status } = useAdminAuth()
+  const { status, logout, loggingOut, logoutBlocked } = useAdminAuth()
+  const [logoutFailed, setLogoutFailed] = useState(false)
   const hydrated = useIsHydrated()
   const privacyPath = localizePath("/privacy", language)
   const { openShortcuts } = useKeyboardShortcuts()
@@ -72,6 +73,19 @@ export function SidebarInfoMenu({ onNavigate, ...buttonProps }: SidebarInfoMenuP
             </AppLink>
           </DropdownMenuItem>
         )}
+        {status === "owner" && <>
+          <DropdownMenuItem className="min-h-11" disabled={loggingOut || logoutBlocked}
+            onSelect={event => {
+              event.preventDefault()
+              setLogoutFailed(false)
+              void logout().then(() => setOpen(false), () => setLogoutFailed(true))
+            }}>
+            <LogOut className="size-4" />
+            {loggingOut ? t.components.loggingOut : t.components.logout}
+          </DropdownMenuItem>
+          {logoutBlocked && <p className="px-2 py-1 text-xs text-muted-foreground">{t.components.logoutBlocked}</p>}
+          {logoutFailed && <p role="alert" className="px-2 py-1 text-xs text-destructive">{t.components.logoutFailed}</p>}
+        </>}
         <DropdownMenuSeparator />
         <p className="px-2 py-1.5 text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Devy</p>
       </DropdownMenuContent>
