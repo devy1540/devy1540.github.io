@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.42.1](https://github.com/devy1540/devy1540.github.io/compare/v1.42.0...v1.42.1) (2026-12-30)
+
+
+### 버그 수정
+
+* **layout:** 관리자 진입 시 본문에 나타나는 파란 테두리 숨김 ([#293](https://github.com/devy1540/devy1540.github.io/issues/293)) ([a7cac5c](https://github.com/devy1540/devy1540.github.io/commit/a7cac5cd0ac37e2ceb283054f6935c899f2a3fed))
+
 ## [1.42.0](https://github.com/devy1540/devy1540.github.io/compare/v1.41.1...v1.42.0) (2026-12-30)
 
 
