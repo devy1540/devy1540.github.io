@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.0](https://github.com/devy1540/devy1540.github.io/compare/v1.35.0...v1.36.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **design-system:** GitBook 문서에 Storybook 조작 블록 연결 ([#272](https://github.com/devy1540/devy1540.github.io/issues/272)) ([21022e3](https://github.com/devy1540/devy1540.github.io/commit/21022e3bbe901d26efe20e1f6d9a84cd547f5d98))
+
 ## [1.35.0](https://github.com/devy1540/devy1540.github.io/compare/v1.34.4...v1.35.0) (2026-12-30)
 
 
