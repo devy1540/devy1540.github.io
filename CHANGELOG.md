@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.45.0](https://github.com/devy1540/devy1540.github.io/compare/v1.44.1...v1.45.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **ui:** 블로그와 관리자 화면에 공통 로딩 스켈레톤 적용 ([#305](https://github.com/devy1540/devy1540.github.io/issues/305)) ([98fafdc](https://github.com/devy1540/devy1540.github.io/commit/98fafdc44556a8aa0dea94a082b49640db8b3510))
+
 ## [1.44.1](https://github.com/devy1540/devy1540.github.io/compare/v1.44.0...v1.44.1) (2026-12-30)
 
 
