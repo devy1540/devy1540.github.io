@@ -15,3 +15,15 @@ test("GitBook and Pages accept a story ID, never a URL or extra parameters", () 
     assert.equal(url.searchParams.get("panel"), panel)
   }
 })
+
+test("GitBook routes only registered common examples to the profile site", () => {
+  for (const id of ["cg-identity--markers", "cg-foundations--spacing", "cg-foundations--color", "cg-foundations--typography"]) {
+    const url = new URL(storyPath(id), "https://dev.devy.dev")
+    assert.equal(url.pathname, "/devy1540/")
+    assert.equal(url.searchParams.get("path"), "/story/" + id)
+    assert.equal(url.searchParams.get("panel"), "0")
+  }
+  for (const id of ["cg-identity--unknown", "cg-identity--markers&refId=blog", "blog_components-button--playground"]) {
+    assert.equal(storyPath(id), null)
+  }
+})

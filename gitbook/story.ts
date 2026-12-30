@@ -1,7 +1,10 @@
-// Markdown에서 임의의 URL이나 추가 쿼리 파라미터를 전달하지 않는다.
+import { corePath, coreStories } from "../src/circular-geometric/catalog.ts"
+
+// 두 배포 경로는 코드에서 정한다. 문서에는 스토리 ID만 허용한다.
 export function storyPath(value: unknown): string | null {
   const id = typeof value === "string" ? value.trim() : ""
-  if (!/^(foundations|components|patterns)-[a-z0-9-]+--[a-z0-9-]+$/.test(id)) return null
-  const panel = id.startsWith("foundations-") || id.startsWith("components-card--") ? "0" : "bottom"
-  return "/storybook/?path=/story/" + id + "&singleStory=true&shortcuts=false&panel=" + panel
+  const core = Object.values(coreStories).includes(id)
+  if (!core && !/^(foundations|components|patterns)-[a-z0-9-]+--[a-z0-9-]+$/.test(id)) return null
+  const panel = core || id.startsWith("foundations-") || id.startsWith("components-card--") ? "0" : "bottom"
+  return (core ? corePath : "/storybook/") + "?path=/story/" + id + "&singleStory=true&shortcuts=false&panel=" + panel
 }
