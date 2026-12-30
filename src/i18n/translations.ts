@@ -16,6 +16,7 @@ export interface Translations {
     viewAll: string
     retry: string
     chartLoading: string
+    viewsLoading: string
     chartLoadError: string
     navigating: string
     navigationSlow: string
@@ -270,6 +271,7 @@ export const ko: Translations = {
     searchLoadError: "본문 검색을 불러오지 못했습니다. 현재 결과는 제목·설명·태그 기준입니다.",
     retry: "다시 시도",
     chartLoading: "차트를 불러오는 중…",
+    viewsLoading: "조회수를 불러오는 중…",
     chartLoadError: "차트를 불러오지 못했습니다.",
     navigating: "페이지를 불러오는 중…",
     navigationSlow: "연결이 지연되고 있습니다.",
@@ -532,6 +534,7 @@ export const en: Translations = {
     searchLoadError: "Could not load full-text search. Current results match titles, descriptions, and tags.",
     retry: "Try again",
     chartLoading: "Loading chart…",
+    viewsLoading: "Loading views…",
     chartLoadError: "Could not load the chart.",
     navigating: "Loading page…",
     navigationSlow: "The connection is taking longer than expected.",

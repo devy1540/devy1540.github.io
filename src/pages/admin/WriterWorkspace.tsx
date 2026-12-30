@@ -10,7 +10,7 @@ import { editArticle, editPath, githubCliWriter, listDrafts, localWriter, localP
 import { getAllPosts } from "@/lib/posts"
 import { postPath } from "@/lib/i18n-routing"
 import { Input } from "@/components/ui/input"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton"
 import { DeleteButton } from "@/components/editor/DeleteButton"
 import { WriterSkeleton } from "./WriterSkeleton"
 
@@ -94,6 +94,23 @@ function OpenDraft({ id }: { id: string }) {
   return <WriterPage initial={initial} />
 }
 
+export function DraftListSkeleton() {
+  return <PageContainer variant="article">
+    <SkeletonGroup label="로그인 확인 중">
+      <div className="flex flex-wrap gap-2">
+        <Skeleton className="mr-auto h-8 w-14" />
+        <Skeleton className="h-8 w-24" />
+        <Skeleton className="h-8 w-28" />
+      </div>
+      <Skeleton className="mt-2 mb-6 h-5 w-full max-w-md" />
+      <Skeleton className="mb-3 h-7 w-24" />
+      <DraftRowSkeleton />
+      <Skeleton className="mt-10 mb-4 h-7 w-40" />
+      <Skeleton className="h-9 w-full" />
+    </SkeletonGroup>
+  </PageContainer>
+}
+
 export function DraftList() {
   const data = useDrafts()
   if (typeof data === "string") return <AccessError error={data} />
@@ -109,21 +126,21 @@ export function DraftList() {
         : "초안은 본인만 볼 수 있습니다. 발행을 요청하면 GitHub에 원문이 공개됩니다."}
     </p>
     <h2 className="mb-3 text-lg font-semibold">저장한 초안</h2>
-    {data === undefined ? <DraftSkeleton /> : <SavedDrafts data={data} />}
+    {data === undefined
+      ? <SkeletonGroup label="초안을 불러오는 중"><DraftRowSkeleton /></SkeletonGroup>
+      : <SavedDrafts data={data} />}
     <PublishedArticles />
   </PageContainer>
 }
 
-function DraftSkeleton() {
-  return <div role="status" aria-label="초안을 불러오는 중" className="border-y">
-    <div aria-hidden="true" className="flex h-20 items-center gap-3">
-      <div className="min-w-0 flex-1 space-y-2">
-        <Skeleton className="h-4 w-3/4 max-w-72 motion-reduce:animate-none" />
-        <Skeleton className="h-3 w-20 motion-reduce:animate-none" />
-      </div>
-      <Skeleton className="h-6 w-20 motion-reduce:animate-none" />
-      <Skeleton className="h-8 w-8 motion-reduce:animate-none sm:w-20" />
+function DraftRowSkeleton() {
+  return <div className="flex items-center gap-3 border-y py-4">
+    <div className="flex h-12 min-w-0 flex-1 flex-col justify-center gap-2">
+      <Skeleton className="h-4 w-3/4 max-w-72" />
+      <Skeleton className="h-3 w-20" />
     </div>
+    <Skeleton className="h-6 w-20" />
+    <Skeleton className="h-8 w-8 sm:w-20" />
   </div>
 }
 

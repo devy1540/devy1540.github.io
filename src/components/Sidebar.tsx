@@ -19,6 +19,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from "@/components/ui/sidebar"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Tooltip, TooltipTrigger, TooltipContent, TooltipProvider } from "@/components/ui/tooltip"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { ColorThemeSelector } from "@/components/ColorThemeSelector"
@@ -43,10 +44,28 @@ export function AppSidebar() {
   return <TooltipProvider delayDuration={250}><SidebarContents /></TooltipProvider>
 }
 
+function AdminMenuSkeleton() {
+  return (
+    <SidebarGroup aria-hidden="true" className="admin-menu-skeleton pointer-events-none py-1">
+      <SidebarGroupLabel>
+        <Skeleton className="h-3 w-10 bg-sidebar-foreground/10" />
+      </SidebarGroupLabel>
+      <SidebarMenu>
+        {["w-10", "w-16", "w-20"].map(width => (
+          <SidebarMenuItem key={width} className="flex h-8 items-center gap-2 overflow-hidden px-2">
+            <Skeleton className="size-4 shrink-0 rounded-sm bg-sidebar-foreground/15" />
+            <Skeleton className={`sidebar-menu-label h-3 shrink-0 bg-sidebar-foreground/15 ${width}`} />
+          </SidebarMenuItem>
+        ))}
+      </SidebarMenu>
+    </SidebarGroup>
+  )
+}
+
 function SidebarContents() {
   const { pathname, search } = useLocation()
   const { language, t } = useLanguage()
-  const { isAdmin } = useAdminAuth()
+  const { isAdmin, status } = useAdminAuth()
   const navigate = useAppNavigate()
   const { isMobile, setOpenMobile, openMobile, open, state } = useSidebar()
   const collapsed = !isMobile && state === "collapsed"
@@ -165,6 +184,7 @@ function SidebarContents() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>)}
+        {status === "checking" && !isAdmin && <AdminMenuSkeleton />}
       </SidebarContent>
 
       <SidebarFooter className="gap-0 p-2">

@@ -440,6 +440,9 @@ html.theme-transition *::after {
 [data-collapsible="icon"] .sidebar-action { transform: translateY(calc(var(--action-index) * var(--action-step))); }
 [data-mobile="true"] .sidebar-actions { --action-size: 2.75rem; --action-step: 3rem; }
 
+/* 로그인 표시는 로딩 영역에만 사용하고 실제 메뉴는 세션 확인 후 렌더링한다. */
+html:not([data-admin-menu-hint]) .admin-menu-skeleton { display: none; }
+
 /* 쿠키에 저장된 접힘 상태를 hydration 전에도 같은 모양으로 표시한다. */
 @media (min-width: 768px) {
   html[data-sidebar-state="collapsed"]:not([data-sidebar-ready]) [data-slot="sidebar-wrapper"]:not([data-sidebar-controlled]) [data-slot="sidebar"][data-variant="sidebar"] [data-slot="sidebar-gap"],

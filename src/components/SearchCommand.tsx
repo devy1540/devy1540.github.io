@@ -6,6 +6,7 @@ import { usePostSearchIndex } from "@/hooks/usePostData"
 import { searchPosts } from "@/lib/posts"
 import { analytics } from "@/lib/analytics"
 import { Button } from "@/components/ui/button"
+import { SkeletonGroup, SkeletonRows } from "@/components/ui/skeleton"
 import {
   CommandDialog,
   CommandInput,
@@ -94,8 +95,14 @@ export function SearchCommandProvider({ children }: { children: ReactNode }) {
           onValueChange={setQuery}
         />
         <CommandList>
-          {searchIndex.loading ? <p role="status" className="p-3 text-sm text-muted-foreground">{t.common.searchLoading}</p> : searchIndex.error ? <div role="alert" className="p-3 text-sm"><p>{t.common.searchLoadError}</p><Button variant="outline" size="sm" onClick={() => window.location.reload()}>{t.common.retry}</Button></div> : <CommandEmpty>{t.components.noResults}</CommandEmpty>}
-          <CommandGroup heading={t.components.postsGroup}>
+          {searchIndex.loading ? (
+            <SkeletonGroup label={t.common.searchLoading}>
+              {!results.length && <SkeletonRows className="p-2" count={3} detail />}
+            </SkeletonGroup>
+          ) : searchIndex.error ? (
+            <div role="alert" className="p-3 text-sm"><p>{t.common.searchLoadError}</p><Button variant="outline" size="sm" onClick={() => window.location.reload()}>{t.common.retry}</Button></div>
+          ) : <CommandEmpty>{t.components.noResults}</CommandEmpty>}
+          {results.length > 0 && <CommandGroup heading={t.components.postsGroup}>
             {results.map((post) => (
               <CommandItem
                 key={post.slug}
@@ -113,7 +120,7 @@ export function SearchCommandProvider({ children }: { children: ReactNode }) {
                 </span>
               </CommandItem>
             ))}
-          </CommandGroup>
+          </CommandGroup>}
         </CommandList>
       </CommandDialog>
     </SearchCommandContext.Provider>

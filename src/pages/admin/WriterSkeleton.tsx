@@ -1,11 +1,10 @@
 import { PageContainer } from "@/components/PageContainer"
-import { Skeleton } from "@/components/ui/skeleton"
+import { Skeleton, SkeletonGroup, SkeletonLines } from "@/components/ui/skeleton"
 
 export function WriterSkeleton({ editing = false }: { editing?: boolean }) {
   return (
-    <div role="status" aria-label="글 편집기 불러오는 중" className="post-page-layout">
-      <PageContainer variant="article" aria-hidden="true"
-        className="post-article-centered min-w-0 motion-reduce:[&_[data-slot=skeleton]]:animate-none">
+    <SkeletonGroup label="글 편집기 불러오는 중" className="post-page-layout">
+      <PageContainer variant="article" aria-hidden="true" className="post-article-centered min-w-0">
         <div className="mb-6 flex h-8 items-center gap-2 pointer-coarse:h-11">
           <Skeleton className="mr-auto h-4 w-20" />
           <Skeleton className="h-4 w-14" />
@@ -33,15 +32,9 @@ export function WriterSkeleton({ editing = false }: { editing?: boolean }) {
             <Skeleton className="h-4 w-6 sm:w-20" />
           </div>
         </div>
-        <div className="space-y-3">
-          <Skeleton className={editing ? "h-4 w-full" : "h-4 w-36"} />
-          {editing && <>
-            <Skeleton className="h-4 w-11/12" />
-            <Skeleton className="h-4 w-2/3" />
-          </>}
-        </div>
+        {editing ? <SkeletonLines /> : <Skeleton className="h-4 w-36" />}
       </PageContainer>
       <div className="post-toc-layer" aria-hidden="true" />
-    </div>
+    </SkeletonGroup>
   )
 }
