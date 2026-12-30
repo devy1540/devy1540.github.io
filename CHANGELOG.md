@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.43.1](https://github.com/devy1540/devy1540.github.io/compare/v1.43.0...v1.43.1) (2026-12-30)
+
+
+### 버그 수정
+
+* **admin:** 초안 로딩 문구를 목록 스켈레톤으로 변경 ([#297](https://github.com/devy1540/devy1540.github.io/issues/297)) ([4aac595](https://github.com/devy1540/devy1540.github.io/commit/4aac59584b88ded94d846599862434148b2ec85c))
+
 ## [1.43.0](https://github.com/devy1540/devy1540.github.io/compare/v1.42.1...v1.43.0) (2026-12-30)
 
 
