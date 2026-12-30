@@ -2,6 +2,7 @@ import { AppLink } from "@/components/AppLink"
 import { Eye } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import { Skeleton } from "@/components/ui/skeleton"
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card"
 import { usePageViews } from "@/hooks/usePageViews"
 import { useT } from "@/i18n"
@@ -14,12 +15,23 @@ interface PostListProps {
   emptyMessage?: string
 }
 
+function PostViews({ loading, views }: { loading: boolean; views: number | null }) {
+  if (!loading && views === null) return null
+  return <>
+    <span aria-hidden>·</span>
+    <span className="flex items-center gap-1" aria-busy={loading}>
+      <Eye className="size-3" />
+      {loading ? <Skeleton className="h-3 w-7" /> : <span>{views?.toLocaleString()}</span>}
+    </span>
+  </>
+}
+
 export function PostList({
   posts,
   viewMode = "list",
   emptyMessage,
 }: PostListProps) {
-  const { getPostViews } = usePageViews()
+  const { getPostViews, isLoading } = usePageViews()
   const t = useT()
 
   if (posts.length === 0) {
@@ -35,17 +47,7 @@ export function PostList({
               <CardHeader>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground mb-1">
                   <time dateTime={post.date}>{post.date}</time>
-                  {getPostViews(post.slug, post.language) !== null && (
-                    <>
-                      <span aria-hidden>·</span>
-                      <span className="flex items-center gap-1">
-                        <Eye className="size-3" />
-                        <span suppressHydrationWarning>
-                          {getPostViews(post.slug, post.language)!.toLocaleString()}
-                        </span>
-                      </span>
-                    </>
-                  )}
+                  <PostViews loading={isLoading} views={getPostViews(post.slug, post.language)} />
                 </div>
                 <CardTitle className="text-base group-hover:text-primary transition-colors line-clamp-2">
                   {import.meta.env.DEV && post.draft && (
@@ -91,13 +93,7 @@ export function PostList({
           >
             <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
               <time dateTime={post.date}>{post.date}</time>
-              <span aria-hidden>·</span>
-              <span className="flex items-center gap-1">
-                <Eye className="size-3" />
-                <span suppressHydrationWarning>
-                  {(getPostViews(post.slug, post.language) ?? 0).toLocaleString()}
-                </span>
-              </span>
+              <PostViews loading={isLoading} views={getPostViews(post.slug, post.language)} />
             </div>
             <h3 className="text-lg font-medium">
               {import.meta.env.DEV && post.draft && (

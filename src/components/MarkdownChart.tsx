@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Skeleton, SkeletonGroup } from "@/components/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { useLanguage, useT } from "@/i18n"
 import { useDeferredModule } from "@/hooks/useDeferredModule"
@@ -45,10 +46,10 @@ function DeferredPlot({ spec }: { spec: MarkdownChartSpec }) {
   if (module) return <module.MarkdownChartPlot spec={spec} />
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" role={error ? "alert" : "status"}>
-        <p>{error ? t.common.chartLoadError : t.common.chartLoading}</p>
-        {error && <Button type="button" variant="outline" size="sm" onClick={retry}>{t.common.retry}</Button>}
-      </div>
+      {error ? <div className="flex flex-wrap items-center gap-3 text-sm text-muted-foreground" role="alert">
+        <p>{t.common.chartLoadError}</p>
+        <Button type="button" variant="outline" size="sm" onClick={retry}>{t.common.retry}</Button>
+      </div> : <SkeletonGroup label={t.common.chartLoading}><Skeleton className="h-1 w-full" /></SkeletonGroup>}
       <DataTable spec={spec} />
     </>
   )

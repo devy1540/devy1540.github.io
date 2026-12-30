@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { ChartPlaceholder } from "@/components/ChartPlaceholder"
+import { Skeleton, SkeletonRows } from "@/components/ui/skeleton"
 import { useDeferredModule } from "@/hooks/useDeferredModule"
 import { createRetryableLoader } from "@/lib/async-loader"
 import { PageContainer } from "@/components/PageContainer"
@@ -69,6 +70,7 @@ export function AnalyticsPage() {
   useMetaTags(staticPageSeo("/analytics/", language))
 
   const { totalViews, allPageViews, daily, isError, isLoading, lastUpdated, refresh } = usePageViews()
+  const loadingViews = isLoading && totalViews === null
   const posts = getAllPosts(language)
   const series = getAllSeries(language)
   const tags = getAllTags(language)
@@ -183,7 +185,7 @@ export function AnalyticsPage() {
     : 0
 
   const summaryCards = [
-    { label: t.analytics.totalViews, value: totalViews?.toLocaleString() ?? "-", icon: Eye },
+    { label: t.analytics.totalViews, value: loadingViews ? <Skeleton className="h-8 w-16" /> : totalViews?.toLocaleString() ?? "-", icon: Eye },
     { label: t.analytics.totalPosts, value: posts.length, icon: FileText },
     { label: t.analytics.totalSeries, value: series.length, icon: Library },
     { label: t.analytics.totalTags, value: tags.length, icon: Tags },
@@ -253,7 +255,7 @@ export function AnalyticsPage() {
             <AlertDescription>{t.analytics.loadError}</AlertDescription>
           </Alert>
         )}
-        {lastUpdated && (
+        {loadingViews ? <Skeleton className="mt-2 h-4 w-44" /> : lastUpdated && (
           <p className="mt-2 text-xs text-muted-foreground">
             {t.analytics.lastUpdated}: {new Date(lastUpdated).toLocaleString()}
           </p>
@@ -277,10 +279,10 @@ export function AnalyticsPage() {
 
       {/* Daily Visits Chart */}
       <section className="mb-8">
-        {charts ? (
-          <charts.DailyVisitsChart totalViews={totalViews} daily={daily} isLoading={isLoading} rangeDays={rangeDays} />
+        {charts && !loadingViews ? (
+          <charts.DailyVisitsChart totalViews={totalViews} daily={daily} rangeDays={rangeDays} />
         ) : (
-          <ChartPlaceholder error={chartError} retry={retryCharts} height={166} />
+          <ChartPlaceholder error={chartError} retry={retryCharts} variant="daily" />
         )}
       </section>
 
@@ -300,8 +302,13 @@ export function AnalyticsPage() {
                   <p className="min-w-0 text-xs text-muted-foreground wrap-anywhere">{card.label}</p>
                   <card.icon className="size-4 text-muted-foreground shrink-0" />
                 </div>
-                <p className="text-2xl font-bold tabular-nums break-all">{card.value}</p>
-                <p className="mt-1 text-xs text-muted-foreground truncate">{card.detail}</p>
+                {loadingViews ? <>
+                  <Skeleton className="h-8 w-16" />
+                  <Skeleton className="mt-1 h-4 w-12" />
+                </> : <>
+                  <p className="text-2xl font-bold tabular-nums break-all">{card.value}</p>
+                  <p className="mt-1 text-xs text-muted-foreground truncate">{card.detail}</p>
+                </>}
               </CardContent>
             </Card>
           ))}
@@ -324,7 +331,7 @@ export function AnalyticsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {fastestPosts.length === 0 ? (
+              {loadingViews ? <SkeletonRows count={5} detail /> : fastestPosts.length === 0 ? (
                 <p className="text-sm text-muted-foreground">{t.analytics.noData}</p>
               ) : (
                 <div className="space-y-2">
@@ -361,7 +368,7 @@ export function AnalyticsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {tagPerformance.length === 0 ? (
+              {loadingViews ? <SkeletonRows count={8} className="space-y-3" /> : tagPerformance.length === 0 || totalViews === null ? (
                 <p className="text-sm text-muted-foreground">{t.analytics.noData}</p>
               ) : (
                 <div className="space-y-3">
@@ -393,11 +400,13 @@ export function AnalyticsPage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              {seriesPerformance.length === 0 ? (
+              {seriesPerformance.length === 0 || (!loadingViews && totalViews === null) ? (
                 <p className="text-sm text-muted-foreground">{t.analytics.noSeriesData}</p>
               ) : (
                 <div className="grid gap-3 @min-[32rem]/analytics:grid-cols-2 @min-[64rem]/analytics:grid-cols-5">
-                  {seriesPerformance.map((item) => (
+                  {loadingViews ? seriesPerformance.map(item => (
+                    <Skeleton key={item.series} className="h-[118px]" />
+                  )) : seriesPerformance.map((item) => (
                     <div key={item.series} className="min-w-0 rounded-md border p-3">
                       <p className="mb-2 line-clamp-2 min-h-10 text-sm font-medium">{item.series}</p>
                       <p className="text-xl font-bold tabular-nums break-all">{formatMetric(item.views)}</p>
@@ -422,7 +431,7 @@ export function AnalyticsPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {popularPosts.length === 0 ? (
+            {loadingViews ? <SkeletonRows count={10} /> : popularPosts.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.analytics.noData}</p>
             ) : (
               <div className="space-y-2">
@@ -460,7 +469,7 @@ export function AnalyticsPage() {
             {tagDistribution.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.analytics.noData}</p>
             ) : (
-              charts ? <charts.TagDistributionChart data={tagDistribution} /> : <ChartPlaceholder error={chartError} retry={retryCharts} height={300} />
+              charts ? <charts.TagDistributionChart data={tagDistribution} /> : <ChartPlaceholder error={chartError} retry={retryCharts} variant="distribution" />
             )}
           </CardContent>
         </Card>
@@ -478,7 +487,7 @@ export function AnalyticsPage() {
             {monthlyPosts.length === 0 ? (
               <p className="text-sm text-muted-foreground">{t.analytics.noData}</p>
             ) : (
-              charts ? <charts.MonthlyPostsChart data={monthlyPosts} /> : <ChartPlaceholder error={chartError} retry={retryCharts} height={200} />
+              charts ? <charts.MonthlyPostsChart data={monthlyPosts} /> : <ChartPlaceholder error={chartError} retry={retryCharts} variant="monthly" />
             )}
           </CardContent>
         </Card>

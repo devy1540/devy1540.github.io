@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { useBeforeUnload, useBlocker } from "react-router-dom"
-import { ArrowLeft, RotateCcw, Upload } from "lucide-react"
-import { AppLink } from "@/components/AppLink"
-import { PageContainer } from "@/components/PageContainer"
+import { RotateCcw, Upload } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -15,6 +13,7 @@ import { SITE } from "@/lib/seo"
 import type { Publication } from "@/types/writer"
 import { PublicationStatus } from "./PublicationStatus"
 import { SettingsPreview, type Section } from "./SettingsPreview"
+import { SettingsHeader, SettingsSkeleton } from "./SettingsLayout"
 import { writerError } from "./WriterDraft"
 
 export function BlogSettings() {
@@ -28,12 +27,8 @@ export function BlogSettings() {
     })
     return () => { active = false }
   }, [])
-  return <PageContainer className="@container">
-    <AppLink className="mb-5 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground" to="/admin/">
-      <ArrowLeft className="size-4" />내 글로 돌아가기
-    </AppLink>
-    {typeof data === "string" ? <p role="alert">{data}</p> : data ? <SettingsEditor initial={data} /> : <p role="status">설정을 불러오는 중…</p>}
-  </PageContainer>
+  if (typeof data === "string") return <p role="alert">{data}</p>
+  return data ? <SettingsEditor initial={data} /> : <SettingsSkeleton />
 }
 
 function SettingsEditor({ initial }: { initial: SettingsSnapshot }) {
@@ -116,16 +111,14 @@ function SettingsEditor({ initial }: { initial: SettingsSnapshot }) {
   }
 
   return <>
-    <div className="flex flex-wrap items-center justify-between gap-4">
-      <h1 className="text-2xl font-bold tracking-tight">블로그 설정</h1>
+    <SettingsHeader>
       <div className="inline-flex rounded-lg bg-muted p-1" role="group" aria-label="편집 언어">
         {(["ko", "en"] as const).map(lang => <Button key={lang} size="sm" aria-pressed={language === lang}
           variant={language === lang ? "outline" : "ghost"} onClick={() => setLanguage(lang)}>
           {lang === "ko" ? "한국어" : "English"}
         </Button>)}
       </div>
-    </div>
-    <p className="mt-2 text-sm leading-relaxed text-muted-foreground">블로그 이름과 이미지는 두 언어에 공통으로 적용됩니다. 다른 문구는 언어별로 수정해 주세요.</p>
+    </SettingsHeader>
     <div className="mt-6 mb-7 flex gap-5 border-b" role="group" aria-label="설정 항목">
       {(["기본 정보", "검색", "링크 공유"] as const).map(item =>
         <button key={item} aria-pressed={section === item} onClick={() => setSection(item)}

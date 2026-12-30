@@ -9,6 +9,7 @@ import { PostList } from "@/components/PostList"
 import { PageContainer } from "@/components/PageContainer"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Skeleton, SkeletonGroup, SkeletonLines } from "@/components/ui/skeleton"
 import {
   Select,
   SelectContent,
@@ -265,11 +266,22 @@ export function PostsPage() {
         </div>
 
         <p className="text-sm text-muted-foreground">
-          {hasFilters ? t.posts.filteredCount(filteredPosts.length) : t.posts.totalCount(allPosts.length)}
+          {searchIndex.loading ? <Skeleton className="h-5 w-20" />
+            : hasFilters ? t.posts.filteredCount(filteredPosts.length) : t.posts.totalCount(allPosts.length)}
         </p>
       </div>
 
-      {searchIndex.loading && <p role="status" className="mb-4 text-sm text-muted-foreground">{t.common.searchLoading}</p>}
+      {searchIndex.loading && !filteredPosts.length && (
+        <SkeletonGroup label={t.common.searchLoading} className={viewMode === "grid" ? "grid gap-4 sm:grid-cols-2" : "divide-y"}>
+          {["w-2/3", "w-3/4", "w-1/2", "w-4/5"].map(width => (
+            <div key={width} className={viewMode === "grid" ? "space-y-3 rounded-xl border p-6" : "space-y-3 py-4"}>
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className={`h-6 ${width}`} />
+              <SkeletonLines count={2} />
+            </div>
+          ))}
+        </SkeletonGroup>
+      )}
       {searchIndex.error && <div role="alert" className="mb-4 flex flex-wrap items-center gap-3 text-sm"><p>{t.common.searchLoadError}</p><Button variant="outline" onClick={() => window.location.reload()}>{t.common.retry}</Button></div>}
       {filteredPosts.length === 0 && (searchIndex.loading || searchIndex.error) ? null : filteredPosts.length === 0 ? (
         <PostList posts={filteredPosts} emptyMessage={t.posts.noResults} />

@@ -72,6 +72,47 @@ test("mobile information menu has a touch target, preserves the drawer on Escape
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
 
+test("로그인 표시가 있는 경우에만 첫 화면부터 관리자 메뉴 자리를 확보한다", async ({ page, baseURL }) => {
+  await page.route("**/assets/*.js", route => route.abort())
+  await page.goto("/")
+  const skeleton = page.locator(".admin-menu-skeleton")
+  await expect(skeleton).toBeHidden()
+  await page.context().addCookies([{ name: "devy_signed_in", value: "1", url: baseURL! }])
+  await page.reload()
+  await expect(skeleton).toBeVisible()
+  await expect(skeleton.locator("li")).toHaveCount(3)
+  await expect(page.locator('a[href^="/admin"]')).toHaveCount(0)
+})
+
+for (const outcome of ["owner", "expired", "error"] as const) {
+  test(`권한 확인이 끝나면 관리자 스켈레톤을 교체하거나 제거한다 (${outcome})`, async ({ page, baseURL }) => {
+    await page.context().addCookies([{ name: "devy_signed_in", value: "1", url: baseURL! }])
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    let release!: () => void
+    const pending = new Promise<void>(resolve => { release = resolve })
+    await page.route("**/__writer/session", async route => {
+      await pending
+      await route.fulfill({ status: outcome === "error" ? 503 : 200, json: { authenticated: outcome === "owner" } })
+    })
+    await page.goto("/")
+    await expect(page.getByRole("button", { name: "사이드바 접기" })).toBeEnabled()
+    const skeleton = page.locator(".admin-menu-skeleton")
+    const admin = page.getByRole("group", { name: "관리자" })
+    await expect(skeleton).toBeVisible()
+    await expect(skeleton.locator('[data-slot="skeleton"]').first()).toHaveCSS("animation-name", "none")
+    await expect(admin).toHaveCount(0)
+    const box = await skeleton.boundingBox()
+    release()
+    await expect(skeleton).toHaveCount(0)
+    if (outcome === "owner") {
+      await expect(admin.getByRole("link")).toHaveCount(3)
+      expect(await admin.boundingBox()).toEqual(box)
+    } else {
+      await expect(admin).toHaveCount(0)
+    }
+  })
+}
+
 for (const mobile of [false, true]) {
   test(`더보기에서 GitHub 인증을 시작하고 로그인 후에는 관리자 메뉴를 표시한다 (${mobile ? "모바일" : "데스크톱"})`, async ({ page }) => {
     let loginRequests = 0

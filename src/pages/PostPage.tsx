@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
+import { Skeleton, SkeletonGroup, SkeletonLines } from "@/components/ui/skeleton"
 import { PageContainer } from "@/components/PageContainer"
 import { TableOfContents } from "@/components/TableOfContents"
 import { Comments } from "@/components/Comments"
@@ -32,14 +33,14 @@ const DeleteButton = lazy(() => import("@/components/editor/DeleteButton").then(
 export function PostPage() {
   const { slug } = useParams<{ slug: string }>()
   const { language, t } = useLanguage()
-  const { isAdmin } = useAdminAuth()
+  const { isAdmin, status } = useAdminAuth()
   const localId = localWriter && slug ? localPublications.get(postPath(slug, language)) : undefined
   const body = usePostContent(slug, language)
   const post = slug ? getPostBySlug(slug, language) : undefined
   const fallbackPost = !post && slug && language === "en" ? getPostBySlug(slug, "ko") : undefined
   const { prev, next } = slug && post ? getAdjacentPosts(slug, language) : { prev: null, next: null }
   const relatedPosts = post ? selectRelatedPosts(post, getAllPosts(language), [prev?.slug, next?.slug].filter((slug): slug is string => !!slug)) : []
-  const { getPostViews } = usePageViews()
+  const { getPostViews, isLoading } = usePageViews()
   const views = slug ? getPostViews(slug, language) : null
   const availableLanguages = post?.availableLanguages ?? fallbackPost?.availableLanguages ?? []
 
@@ -118,12 +119,18 @@ export function PostPage() {
               {t.post.backToList}
             </AppLink>
           </Button>
+          {status === "checking" && !isAdmin && !isDraft && !isScheduled && (
+            <div className="admin-menu-skeleton flex gap-1" aria-hidden="true">
+              <Skeleton className="h-8 w-20" />
+              <Skeleton className="h-8 w-8 sm:w-16" />
+            </div>
+          )}
           {isAdmin && !isDraft && !isScheduled && (
             <div className="flex items-center gap-1">
               <Button asChild variant="outline" size="sm">
                 <AppLink to={editPath(post)}><PenLine />{t.post.editPost}</AppLink>
               </Button>
-              <Suspense fallback={null}>
+              <Suspense fallback={<Skeleton className="h-8 w-8 sm:w-16" />}>
                 <DeleteButton key={postPath(post.slug, post.language)} kind="post" post={post} />
               </Suspense>
             </div>
@@ -164,7 +171,7 @@ export function PostPage() {
             <span aria-hidden>·</span>
             <span className="flex items-center gap-1">
               <Eye className="size-3" />
-              <span>{views == null ? "—" : views.toLocaleString()}</span> {t.post.views}
+              {isLoading ? <Skeleton className="h-3 w-8" /> : <span>{views == null ? "—" : views.toLocaleString()}</span>} {t.post.views}
             </span>
           </div>
           {post.tags.length > 0 && (
@@ -207,12 +214,18 @@ export function PostPage() {
           <SeriesNavigator series={post.series} currentSlug={post.slug} language={language} />
         )}
 
-        {!body.loaded ? (
-          <div className="not-prose rounded-lg border p-6" role="status">
-            <p>{body.error ? t.common.postLoadError : t.common.postLoading}</p>
-            {body.error && <Button className="mt-3" onClick={() => window.location.reload()}>{t.common.retry}</Button>}
+        {body.error ? (
+          <div className="not-prose rounded-lg border p-6" role="alert">
+            <p>{t.common.postLoadError}</p>
+            <Button className="mt-3" onClick={() => window.location.reload()}>{t.common.retry}</Button>
           </div>
-        ) : <PostMarkdown content={post.content} language={language} />}
+        ) : body.loaded ? <PostMarkdown content={post.content} language={language} /> : (
+          <SkeletonGroup label={t.common.postLoading} className="space-y-6">
+            <SkeletonLines />
+            <Skeleton className="h-7 w-1/3" />
+            <SkeletonLines count={5} />
+          </SkeletonGroup>
+        )}
 
         <RelatedPosts posts={relatedPosts} />
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { ExternalLink, Trash2 } from "lucide-react"
 import { AppLink } from "@/components/AppLink"
 import { Button } from "@/components/ui/button"
+import { SkeletonGroup, SkeletonLines } from "@/components/ui/skeleton"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { localWriter, writerRequest } from "@/lib/admin/writer"
@@ -126,7 +127,11 @@ function DeleteDialog({ target, close }: { target: Target; close: () => void }) 
       <strong>{name}</strong>
       {post && <p className="text-sm text-muted-foreground">{post.language === "ko" ? "한국어" : "영어"} · {postPath(post.slug, post.language)}</p>}
     </div>
-    {post && !preview && !error && <p role="status">원문과 연결된 글을 확인하는 중…</p>}
+    {post && !preview && !error && (
+      <SkeletonGroup label="원문과 연결된 글을 확인하는 중">
+        <SkeletonLines count={2} />
+      </SkeletonGroup>
+    )}
     {links === null && <p className="text-sm">이 글을 연결한 다른 글을 확인하지 못했습니다.</p>}
     {links && links.length > 0 && <div className="space-y-2 text-sm">
       <p>이 글을 연결한 페이지가 있습니다. 링크가 깨지면 자동 검사가 실패할 수 있습니다.</p>

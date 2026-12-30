@@ -24,7 +24,17 @@
     <script>
       // Prevent theme FOUC
       (function(){try{var t=localStorage.getItem("theme");if(t==="dark"||(t!=="light"&&matchMedia("(prefers-color-scheme:dark)").matches))document.documentElement.classList.add("dark");var c=localStorage.getItem("color-theme");if(c)document.documentElement.setAttribute("data-color",c)}catch{}})();
-      (function(){try{var s=document.cookie.split(";").map(function(v){return v.trim()}).find(function(v){return v.startsWith("sidebar_state=")});if(s){var v=s.slice(14);if(v==="true"||v==="false")document.documentElement.dataset.sidebarState=v==="true"?"expanded":"collapsed"}}catch{}})();
+      // 첫 화면부터 사이드바 폭과 로그인 확인 중인 메뉴 자리를 맞춘다.
+      (function () {
+        try {
+          var cookies = document.cookie.split(";").map(function (v) { return v.trim() })
+          var root = document.documentElement
+          var sidebar = cookies.find(function (v) { return v.startsWith("sidebar_state=") })
+          if (sidebar === "sidebar_state=true") root.dataset.sidebarState = "expanded"
+          if (sidebar === "sidebar_state=false") root.dataset.sidebarState = "collapsed"
+          if (cookies.includes("devy_signed_in=1")) root.dataset.adminMenuHint = "true"
+        } catch {}
+      })();
     </script>
   </head>
   <body>

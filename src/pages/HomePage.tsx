@@ -6,6 +6,7 @@ import { staticPageSeo } from "@/lib/page-seo"
 import { useMetaTags } from "@/hooks/useMetaTags"
 import { usePageViews } from "@/hooks/usePageViews"
 import { PostList } from "@/components/PostList"
+import { Skeleton, SkeletonGroup, SkeletonRows } from "@/components/ui/skeleton"
 import { PageContainer } from "@/components/PageContainer"
 import { Button } from "@/components/ui/button"
 import { ArrowRight, Eye } from "lucide-react"
@@ -22,7 +23,7 @@ export function HomePage() {
   const recentPosts = posts.slice(0, 5)
   const series = getAllSeries(language)
   const tags = getAllTags(language)
-  const { totalViews, allPageViews } = usePageViews()
+  const { totalViews, allPageViews, isLoading } = usePageViews()
 
   const popularPosts = useMemo(() => {
     if (!allPageViews) return []
@@ -73,10 +74,11 @@ export function HomePage() {
           <span className="text-foreground font-medium">{series.length}</span> {t.home.statsSeries}
           {" · "}
           <span className="text-foreground font-medium">{tags.length}</span> {t.home.statsTags}
-          {totalViews != null && (
+          {(isLoading || totalViews != null) && (
             <>
               {" · "}
-              <span className="text-foreground font-medium">{totalViews.toLocaleString()}</span> {t.home.statsViews}
+              {isLoading ? <Skeleton className="inline-block h-3 w-10 align-middle" />
+                : <span className="text-foreground font-medium">{totalViews?.toLocaleString()}</span>} {t.home.statsViews}
             </>
           )}
         </p>
@@ -104,7 +106,7 @@ export function HomePage() {
       <ReadingGuides posts={posts} />
 
       {/* Popular Posts Top 5 */}
-      {popularPosts.length > 0 && (
+      {(isLoading || popularPosts.length > 0) && (
         <section>
           <div className="flex items-center justify-between mb-6">
             <h2 className="dds-section-label">
@@ -118,6 +120,9 @@ export function HomePage() {
               <ArrowRight className="size-3" />
             </AppLink>
           </div>
+          {isLoading && <SkeletonGroup label={t.common.viewsLoading}>
+            <SkeletonRows count={5} className="space-y-1" />
+          </SkeletonGroup>}
           <div className="space-y-1">
             {popularPosts.map((post, i) => (
               <AppLink

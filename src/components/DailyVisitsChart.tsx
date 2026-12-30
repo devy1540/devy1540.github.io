@@ -6,7 +6,6 @@ import {
   ChartTooltipContent,
   type ChartConfig,
 } from "@/components/ui/chart"
-import { Skeleton } from "@/components/ui/skeleton"
 import type { DailyData } from "@/hooks/usePageViews"
 import { useT } from "@/i18n"
 import { buildDailySeries, sumViews } from "@/lib/analytics-data"
@@ -21,11 +20,10 @@ const chartConfig = {
 interface DailyVisitsChartProps {
   totalViews: number | null
   daily: DailyData[]
-  isLoading: boolean
   rangeDays?: number
 }
 
-export function DailyVisitsChart({ totalViews, daily, isLoading, rangeDays = 30 }: DailyVisitsChartProps) {
+export function DailyVisitsChart({ totalViews, daily, rangeDays = 30 }: DailyVisitsChartProps) {
   const t = useT()
 
   const data = buildDailySeries(rangeDays, daily)
@@ -35,24 +33,6 @@ export function DailyVisitsChart({ totalViews, daily, isLoading, rangeDays = 30 
     : rangeDays === 14
       ? t.analytics.range14d
       : t.analytics.range30d
-
-  if (isLoading) {
-    return (
-      <div className="rounded-lg border bg-card p-4">
-        <div className="flex gap-6 mb-4">
-          <div>
-            <Skeleton className="h-3 w-16 mb-2" />
-            <Skeleton className="h-7 w-20" />
-          </div>
-          <div>
-            <Skeleton className="h-3 w-16 mb-2" />
-            <Skeleton className="h-7 w-20" />
-          </div>
-        </div>
-        <Skeleton className="h-[100px] w-full rounded-md" />
-      </div>
-    )
-  }
 
   if (totalViews === null || daily.length === 0) {
     return <div className="flex min-h-40 items-center justify-center rounded-lg border bg-card p-4 text-sm text-muted-foreground" role="status">{t.analytics.noData}</div>
