@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.44.1](https://github.com/devy1540/devy1540.github.io/compare/v1.44.0...v1.44.1) (2026-12-30)
+
+
+### 버그 수정
+
+* **admin:** 관리자 화면 상단의 계정 정보와 로그아웃 버튼 제거 ([#303](https://github.com/devy1540/devy1540.github.io/issues/303)) ([872a0cb](https://github.com/devy1540/devy1540.github.io/commit/872a0cbbe89203256befe58db37322ea6c9b5167))
+
 ## [1.44.0](https://github.com/devy1540/devy1540.github.io/compare/v1.43.2...v1.44.0) (2026-12-30)
 
 
