@@ -18,14 +18,13 @@ const postBodies = import.meta.glob("/content/posts/*/*.md", {
 }) as Record<string, () => Promise<string>>
 
 const contentCache = new Map<string, string>()
-const localSearch: Record<string, string> = {}
+const localSearch: Record<Language, Record<string, string>> = { ko: {}, en: {} }
 export function seedLocalPosts(posts: LocalPost[]) {
-  for (const { slug, raw } of posts) {
-    const path = postKey(slug, "ko")
-    if (path in postFiles) continue
+  for (const { slug, raw, language } of posts) {
+    const path = postKey(slug, language)
     postFiles[path] = raw
     contentCache.set(path, raw)
-    localSearch[slug] = parseFrontmatter(raw).content.toLowerCase()
+    localSearch[language][slug] = parseFrontmatter(raw).content.toLowerCase()
   }
 }
 const contentLoaders = new Map<string, () => Promise<void>>()
@@ -104,7 +103,7 @@ export async function loadPostSearch(language: Language) {
   notify()
   try {
     searchText[language] = (await searchLoaders[language]()).default
-    if (import.meta.env.DEV && language === "ko") Object.assign(searchText[language]!, localSearch)
+    if (import.meta.env.DEV) Object.assign(searchText[language]!, localSearch[language])
     searchStatus[language] = "ready"
   } catch {
     searchStatus[language] = "error"

@@ -1,6 +1,6 @@
-import { renderPost, slugPattern, validDraft, WriterError } from "../scripts/writer-data.ts"
-import type { Publication, WriterDraft } from "../src/types/writer.ts"
-import { ownerId, publishPost } from "./github.ts"
+import { articleRef, assertOriginal, renderPost, slugPattern, validDraft, WriterError } from "../scripts/writer-data.ts"
+import type { ArticleRef, Publication, WriterDraft } from "../src/types/writer.ts"
+import { ownerId, publishPost, readArticle } from "./github.ts"
 
 const origin = "https://dev.devy.dev"
 const callback = origin + "/__writer/callback"
@@ -53,10 +53,13 @@ async function requireOwner(token: string) {
   if (user.id !== ownerId) throw new WriterError(403, "블로그 소유자만 사용할 수 있습니다.")
 }
 
+const editDestination = /^(ko|en)\/[a-z0-9-]{1,100}$/
+
 async function login(url: URL) {
   const state = crypto.randomUUID()
   const verifier = crypto.randomUUID() + crypto.randomUUID()
-  const destination = url.searchParams.get("write") === "1" ? "write" : "list"
+  const edit = url.searchParams.get("edit") ?? ""
+  const destination = editDestination.test(edit) ? edit : url.searchParams.get("write") === "1" ? "write" : "list"
   const params = new URLSearchParams({
     client_id: clientId, redirect_uri: callback, state, code_challenge_method: "S256",
     code_challenge: await hash(verifier),
@@ -89,7 +92,9 @@ async function completeLogin(request: Request, url: URL, env: Env) {
     await env.DB.prepare("DELETE FROM sessions WHERE expires <= ?").bind(Date.now()).run()
     await env.DB.prepare("INSERT INTO sessions (sid, token, expires) VALUES (?, ?, ?)")
       .bind(await hash(sid), auth.access_token, Date.now() + ttl * 1000).run()
-    return redirect(destination === "write" ? "/admin/write/" : "/admin/", [
+    const target = destination && editDestination.test(destination) ? "/admin/write/?edit=" + destination
+      : destination === "write" ? "/admin/write/" : "/admin/"
+    return redirect(target, [
       clear, cookie(sidCookie, sid, ttl), cookie("devy_signed_in", "1", ttl, false),
     ])
   } catch (error) {
@@ -108,9 +113,31 @@ function draftData(draft: WriterDraft) {
   return { id, title, date, description, slug, tags, markdown }
 }
 
+async function openArticle(env: Env, token: string, { language, slug }: ArticleRef) {
+  // 웹에서 처음 발행한 글은 별도 source가 없으며 기존 발행 기록이 원문을 식별한다.
+  const match = `COALESCE(json_extract(body,'$.source.language'), 'ko') = ?
+    AND COALESCE(json_extract(body,'$.source.slug'), json_extract(publication,'$.slug')) = ?`
+  const find = () => env.DB.prepare(`SELECT body,updated,publication FROM drafts WHERE ${match}`)
+    .bind(language, slug).first<Row>()
+  const existing = await find()
+  if (existing) return reply(withPublication(existing))
+  const original = await readArticle(token, { language, slug })
+  // 동시에 두 탭에서 열어도 먼저 만들어진 수정본 하나를 이어서 쓴다.
+  await env.DB.prepare(`INSERT INTO drafts(id,revision,body,updated)
+    SELECT ?,1,?,? WHERE NOT EXISTS (SELECT 1 FROM drafts WHERE ${match})`)
+    .bind(original.id, JSON.stringify(original), Date.now(), language, slug).run()
+  const row = await find()
+  if (!row) throw new WriterError(409, "기존 글을 다시 열어 주세요.")
+  return reply(withPublication(row))
+}
+
 async function save(env: Env, draft: WriterDraft) {
   const revision = draft.revision + 1
-  const body = JSON.stringify({ ...draftData(draft), revision })
+  const prior = draft.revision > 0 ? await env.DB.prepare("SELECT body,updated,publication FROM drafts WHERE id=? AND revision=?")
+    .bind(draft.id, draft.revision).first<Row>() : null
+  const original = prior && withPublication(prior)
+  if (original) assertOriginal(draft, original)
+  const body = JSON.stringify({ ...draftData(draft), revision, source: original?.source })
   const now = Date.now()
   const query = draft.revision === 0
     ? env.DB.prepare("INSERT OR IGNORE INTO drafts(id, revision, body, updated) VALUES (?, ?, ?, ?)").bind(draft.id, revision, body, now)
@@ -178,10 +205,11 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const rows = await env.DB.prepare("SELECT body,updated,publication FROM drafts ORDER BY updated DESC").all<Row>()
     return reply(rows.results.map(withPublication))
   }
-  if (!get && (route === "save" || route === "publish")) {
+  if (!get && (route === "save" || route === "publish" || route === "edit")) {
     const body = await request.text()
     if (new TextEncoder().encode(body).length > 1_000_000) throw new WriterError(413, "초안은 UTF-8 기준 1MB 이내로 저장해 주세요.")
     const draft: unknown = JSON.parse(body)
+    if (route === "edit") return openArticle(env, session.token, articleRef(draft))
     if (!validDraft(draft)) throw new WriterError(400, "글의 형식이나 길이를 확인해 주세요.")
     return route === "save" ? save(env, draft) : publish(env, draft, session.token)
   }

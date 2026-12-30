@@ -17,10 +17,9 @@ import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { useMetaTags } from "@/hooks/useMetaTags"
 import { githubCliWriter, localPublications, localWriter, publishDraft, type WriterDraft } from "@/lib/admin/writer"
 import { getReadingMinutes } from "@/lib/reading-time"
+import { postPath } from "@/lib/i18n-routing"
 import type { Publication } from "@/types/writer"
 import { useWriterDraft, writerError } from "./WriterDraft"
-
-const publishLabel = localWriter ? "로컬 발행" : githubCliWriter ? "GitHub 발행" : "발행하기"
 
 function PublicationStatus({ publication }: { publication: Publication }) {
   const message = publication.merged
@@ -56,6 +55,9 @@ const statusLabels = {
 export function WriterPage({ initial }: { initial: WriterDraft }) {
   useMetaTags({ title: "글쓰기", noindex: true })
   const { draft, status, edit, save, saveCopy } = useWriterDraft(initial)
+  const language = draft.source?.language ?? "ko"
+  const existing = draft.source || draft.publication
+  const publishLabel = localWriter ? "로컬 발행" : existing ? "다시 발행" : githubCliWriter ? "GitHub 발행" : "발행하기"
   const [preview, setPreview] = useState(false)
   const [publishOpen, setPublishOpen] = useState(false)
   const body = useRef<HTMLDivElement>(null)
@@ -95,6 +97,13 @@ export function WriterPage({ initial }: { initial: WriterDraft }) {
           </Alert>
         )}
         <header className="mb-8">
+          {draft.source && (
+            <div className="mb-3 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+              <Badge variant="secondary">{language === "en" ? "영어" : "한국어"} 글 수정</Badge>
+              {draft.source.series && <span>{draft.source.series} {draft.source.seriesOrder && `· ${draft.source.seriesOrder}편`}</span>}
+              <AppLink className="underline underline-offset-4" to={postPath(draft.slug, language)} target="_blank" rel="noopener noreferrer">원문 보기</AppLink>
+            </div>
+          )}
           <h1 className="mb-3 text-3xl font-bold tracking-tight">
             {preview ? draft.title || "제목 없는 글" : (
               <textarea aria-label="글 제목" placeholder="제목을 입력하세요" rows={1} maxLength={200}
@@ -128,7 +137,7 @@ export function WriterPage({ initial }: { initial: WriterDraft }) {
         {preview && <Separator className="mb-8" />}
         <div ref={body}>
           <PostEditor markdown={draft.markdown} onChange={onChange} preview={preview}>
-            <PostMarkdown content={draft.markdown} language="ko" />
+            <PostMarkdown content={draft.markdown} language={language} />
           </PostEditor>
         </div>
       </PageContainer>
@@ -195,9 +204,9 @@ function WriterPublishDialog({ draft, onClose, onPublish }: {
   onPublish: (slug: string, description: string) => Promise<string | Publication | null>
 }) {
   const navigate = useAppNavigate()
-  const publishedSlug = draft.publication?.slug ?? Array.from(localPublications).find(([, id]) => id === draft.id)?.[0]
+  const publishedSlug = draft.source?.slug ?? draft.publication?.slug ?? (Array.from(localPublications.values()).includes(draft.id) ? draft.slug : undefined)
   const [slug, setSlug] = useState(publishedSlug ?? draft.slug)
-  const [description, setDescription] = useState(() => draft.description || draft.markdown
+  const [description, setDescription] = useState(() => publishedSlug ? draft.description : draft.description || draft.markdown
     .trim().split(/\n\s*\n/)[0]!.replace(/^#+\s+/, "").replace(/[*`]/g, "").replace(/\\?\r?\n/g, " ").slice(0, 180))
   const [result, setResult] = useState<Publication | null>(null)
   const [publishing, setPublishing] = useState(false)
@@ -214,7 +223,7 @@ function WriterPublishDialog({ draft, onClose, onPublish }: {
       const response = await onPublish(slug, description.trim())
       if (!response) return
       if (typeof response === "string") {
-        if (!localWriter || !/^\/posts\/[a-z0-9-]+\/$/.test(response)) throw new Error("발행 응답을 확인해 주세요.")
+        if (!localWriter || response !== postPath(slug, draft.source?.language ?? "ko")) throw new Error("발행 응답을 확인해 주세요.")
         window.location.assign(response)
       } else {
         setResult(response)
@@ -245,7 +254,7 @@ function WriterPublishDialog({ draft, onClose, onPublish }: {
     <Dialog open onOpenChange={open => { if (!open && !publishing) onClose() }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[430px]" showCloseButton={!publishing}>
         <DialogHeader>
-          <DialogTitle>{localWriter ? "로컬 발행" : "GitHub에 공개할까요?"}</DialogTitle>
+          <DialogTitle>{localWriter ? "로컬 발행" : publishedSlug ? "수정한 글을 다시 발행할까요?" : "GitHub에 공개할까요?"}</DialogTitle>
           <DialogDescription>
             {localWriter
               ? "이 컴퓨터의 테스트 블로그에만 반영됩니다. GitHub에는 올라가지 않습니다."
@@ -260,7 +269,8 @@ function WriterPublishDialog({ draft, onClose, onPublish }: {
               aria-describedby="slug-hint" aria-invalid={!!slug && !valid} onChange={event => setSlug(event.target.value)} />
           </label>
           <p id="slug-hint" className="-mt-2 wrap-anywhere text-xs text-muted-foreground">
-            {valid ? `/posts/${slug}/` : "영문 소문자와 숫자를 하이픈으로 연결해 주세요."}
+            {valid ? postPath(slug, draft.source?.language ?? "ko") : "영문 소문자와 숫자를 하이픈으로 연결해 주세요."}
+            {publishedSlug && " · 기존 주소와 작성일은 유지됩니다."}
           </p>
           <label className="grid gap-1.5 text-sm font-medium">
             요약

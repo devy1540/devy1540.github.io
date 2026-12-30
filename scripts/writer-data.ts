@@ -1,4 +1,5 @@
-import type { WriterDraft } from "../src/types/writer.ts"
+import type { ArticleRef, WriterDraft } from "../src/types/writer.ts"
+import { parseFrontmatter } from "../src/lib/post-frontmatter.ts"
 import { assertValidPostDates } from "../src/lib/post-dates.ts"
 
 export const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
@@ -28,7 +29,61 @@ export function validDraft(value: unknown): value is WriterDraft {
   } catch { return false }
 }
 
+export function articleRef(value: unknown): ArticleRef {
+  const { language, slug } = (value ?? {}) as Partial<ArticleRef>
+  if ((language !== "ko" && language !== "en") || typeof slug !== "string" || slug.length > 100 || !slugPattern.test(slug)) {
+    throw new WriterError(400, "글 주소와 언어를 확인해 주세요.")
+  }
+  return { language, slug }
+}
+
+export function importArticle(ref: ArticleRef, raw: string, sha: string): WriterDraft {
+  const { data } = parseFrontmatter(raw)
+  const header = raw.match(/^---\r?\n[\s\S]*?\r?\n---\r?\n(?:\r?\n)?/)?.[0]
+  if (!header || data.draft === "true" || (data.publishDate && String(data.publishDate) > today())) {
+    throw new WriterError(409, "공개된 글만 수정할 수 있습니다.")
+  }
+  const content = raw.slice(header.length)
+  const ending = content.match(/\r?\n$/)?.[0] ?? ""
+  const { title, date, description = "", tags = [], series, seriesOrder } = data
+  const draft = {
+    id: crypto.randomUUID(), revision: 1, slug: ref.slug, title, date, description, tags,
+    markdown: content.slice(0, content.length - ending.length),
+    source: { ...ref, sha, header, ending, series, seriesOrder: seriesOrder ? Number(seriesOrder) : undefined },
+  }
+  if (!validDraft(draft) || !draft.markdown.trim()) throw new WriterError(422, "원문 형식을 확인해 주세요.")
+  return draft
+}
+
+export function assertOriginal(draft: WriterDraft, original: WriterDraft) {
+  if (original.source && (draft.slug !== original.source.slug || original.date !== draft.date)) {
+    throw new WriterError(409, "기존 글의 주소와 최초 작성일은 변경할 수 없습니다.")
+  }
+}
+
+function renderRevision(d: WriterDraft, local: boolean, updated: string) {
+  const { header, ending } = d.source!
+  const { data } = parseFrontmatter(header)
+  const eol = header.includes("\r\n") ? "\r\n" : "\n"
+  const changes = new Map<string, string>()
+  if (data.title !== d.title) changes.set("title", JSON.stringify(d.title.trim()))
+  if (data.description !== d.description) changes.set("description", JSON.stringify(d.description.replace(/[\r\n]+/g, " ").trim()))
+  if (JSON.stringify(data.tags) !== JSON.stringify(d.tags)) changes.set("tags", JSON.stringify(d.tags))
+  if (data.updated !== updated) changes.set("updated", JSON.stringify(updated))
+  if (local) changes.set("localDraft", JSON.stringify(d.id))
+  // 기존 필드 순서, 시리즈, 공개일, 알 수 없는 메타데이터를 그대로 둔다.
+  const lines = header.split(eol)
+  const end = lines.indexOf("---", 1)
+  for (const [key, value] of changes) {
+    const i = lines.findIndex(line => line.startsWith(key + ":"))
+    if (i === -1) lines.splice(end, 0, key + ": " + value)
+    else lines[i] = key + ": " + value
+  }
+  return lines.join(eol) + d.markdown.replace(/\r?\n/g, eol) + ending
+}
+
 export function renderPost(d: WriterDraft, local = false, updated = today()) {
+  if (d.source) return renderRevision(d, local, updated)
   return [
     "---",
     `title: ${JSON.stringify(d.title.trim())}`,

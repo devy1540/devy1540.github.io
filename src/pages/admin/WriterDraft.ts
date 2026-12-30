@@ -91,7 +91,7 @@ export function useWriterDraft(initial: WriterDraft) {
   }, [blocker, save, status])
 
   async function saveCopy() {
-    const copy = { ...latest.current, id: crypto.randomUUID(), slug: "", revision: 0, publication: undefined }
+    const copy = { ...latest.current, id: crypto.randomUUID(), slug: "", revision: 0, publication: undefined, source: undefined }
     setStatus("copying")
     try {
       await saveDraft(copy)

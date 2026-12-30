@@ -1,5 +1,5 @@
-import { slugPattern, WriterError } from "../scripts/writer-data.ts"
-import type { Publication, WriterDraft } from "../src/types/writer.ts"
+import { articleRef, importArticle, slugPattern, WriterError } from "../scripts/writer-data.ts"
+import type { ArticleRef, Publication, WriterDraft } from "../src/types/writer.ts"
 
 export const repository = "devy1540/devy1540.github.io"
 export const ownerId = 50270201
@@ -49,6 +49,27 @@ function client(token: string) {
   }
 }
 
+type GitHubAccess = string | ReturnType<typeof client>
+
+function postPath(ref: ArticleRef) {
+  const { language, slug } = articleRef(ref)
+  return `content/posts/${language}/${slug}.md`
+}
+
+export async function readArticle(token: GitHubAccess, ref: ArticleRef) {
+  const api = typeof token === "string" ? client(token) : token
+  const path = postPath(ref)
+  const file = await api<{ type: string; path: string; sha: string; encoding: string; content: string } | null>(
+    `/contents/${path}?ref=main`, undefined, 404,
+  )
+  if (!file) throw new WriterError(404, "GitHub에서 글을 찾지 못했습니다.")
+  if (file.path !== path || file.type !== "file" || !/^[a-f0-9]{40}$/.test(file.sha) || file.encoding !== "base64") {
+    throw new WriterError(409, "GitHub의 글 파일 형식이나 크기를 확인해 주세요.")
+  }
+  const bytes = Uint8Array.from(atob(file.content), char => char.charCodeAt(0))
+  return importArticle(ref, new TextDecoder("utf-8", { fatal: true }).decode(bytes), file.sha)
+}
+
 const enableAutoMerge = `mutation EnableAutoMerge($input: EnablePullRequestAutoMergeInput!) {
   enablePullRequestAutoMerge(input: $input) { pullRequest { merged autoMergeRequest { enabledAt } } }
 }`
@@ -57,7 +78,7 @@ interface MergeResult {
   data?: { enablePullRequestAutoMerge?: { pullRequest: { merged: boolean; autoMergeRequest: unknown } } }
 }
 
-export async function publishPost(token: string | ReturnType<typeof client>, draft: WriterDraft, raw: string): Promise<Publication> {
+export async function publishPost(token: GitHubAccess, draft: WriterDraft, raw: string): Promise<Publication> {
   const { id, slug, revision, publication } = draft
   if (!slugPattern.test(slug) || !Number.isSafeInteger(revision) || revision < 0) {
     throw new WriterError(400, "글 주소와 초안 버전을 확인해 주세요.")
@@ -65,11 +86,12 @@ export async function publishPost(token: string | ReturnType<typeof client>, dra
   if (publication && publication.slug !== slug) throw new WriterError(409, "발행한 글의 주소는 변경할 수 없습니다.")
 
   const api = typeof token === "string" ? client(token) : token
-  const path = `content/posts/ko/${slug}.md`
+  if (draft.source && draft.source.slug !== slug) throw new WriterError(409, "기존 글의 주소는 변경할 수 없습니다.")
+  const path = postPath(draft.source ?? { language: "ko", slug })
   const branch = `writer/${await digest("SHA-256", id + ":" + revision)}`
   // GitHub의 파일 SHA는 UTF-8 바이트 길이를 포함한 Git blob ID다.
   const sha = await digest("SHA-1", `blob ${encoder.encode(raw).length}\0${raw}`)
-  const title = `docs(blog): ${slug} 글 ${publication ? "수정" : "발행"}`
+  const title = `docs(blog): ${slug} 글 ${publication || draft.source ? "수정" : "발행"}`
 
   function validatePull(pr: Pull, expectedRef?: string) {
     if (pr.base.ref !== "main" || pr.head.repo?.full_name !== repository ||
@@ -85,7 +107,7 @@ export async function publishPost(token: string | ReturnType<typeof client>, dra
     }
     return file
   }
-  let expected = publication?.sha
+  let expected = publication?.sha ?? draft.source?.sha
   const pulls = await api<Pull[]>(`/pulls?state=all&base=main&head=devy1540:${branch}`)
   if (pulls.length > 1) throw new WriterError(409, "발행 PR이 여러 개입니다. GitHub에서 확인해 주세요.")
   let pull: Pull | undefined = pulls[0]
@@ -121,8 +143,9 @@ export async function publishPost(token: string | ReturnType<typeof client>, dra
   const resuming = pull && !pull.merged_at && publication?.url === pullPrefix + pull.number
   if (resuming && publication.sha !== sha) throw new WriterError(409, "이전 발행 PR의 병합이 끝난 후 다시 발행해 주세요.")
   if (!resuming && current?.sha !== expected) {
-    throw new WriterError(409, publication ? "GitHub에서 글이 변경되거나 삭제되어 덮어쓰지 않았습니다." : "이미 사용 중인 글 주소입니다.")
+    throw new WriterError(409, publication || draft.source ? "GitHub에서 글이 변경되거나 삭제되어 덮어쓰지 않았습니다." : "이미 사용 중인 글 주소입니다.")
   }
+  if (!publication && current?.sha === sha) throw new WriterError(409, "이미 반영된 내용과 같습니다.")
   if (publication && !resuming && current?.sha === sha) {
     if (sha !== publication.sha) throw new WriterError(409, "이미 반영된 내용과 같습니다.")
     return { ...publication, merged: true }

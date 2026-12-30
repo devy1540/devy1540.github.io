@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import { existsSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { expect, test } from "@playwright/test"
 
 test("본인만 초안을 저장하고 블로그에 로컬 발행할 수 있다", async ({ page, request, baseURL }) => {
@@ -111,4 +111,43 @@ test("본인만 초안을 저장하고 블로그에 로컬 발행할 수 있다"
   await dialog.getByLabel("글 주소").fill(slug)
   await dialog.getByRole("button", { name: "로컬에 발행" }).click()
   await expect(dialog.getByRole("alert")).toContainText("이미 사용 중")
+  await dialog.getByRole("button", { name: "취소" }).click()
+  const existing = "spring-ai-guide-01-setup"
+  const original = readFileSync(`content/posts/ko/${existing}.md`, "utf8")
+  async function showSource() {
+    await expect(page.getByRole("toolbar", { name: "본문 서식" })).toBeVisible()
+    if (await body.isVisible()) await page.getByRole("button", { name: "마크다운 편집 전환" }).click()
+  }
+  await page.goto(`/posts/${existing}/`)
+  await page.getByRole("link", { name: "수정하기" }).click()
+  await expect(page.getByLabel("글 제목")).toHaveValue(/Spring AI 적용 가이드/)
+  await expect(page.getByText("Spring AI 적용 가이드 · 1편")).toBeVisible()
+  await showSource()
+  await expect(source).toHaveValue(/## 들어가며/)
+  const updated = (await source.inputValue()) + "\n\n추가한 한글 문단"
+  await source.fill(updated)
+  await page.getByRole("link", { name: "목록으로" }).click()
+  await page.getByLabel("기존 글 검색").fill(existing)
+  await page.getByLabel("글 언어").selectOption("en")
+  await page.getByRole("link", { name: /^EN .*수정하기/ }).click()
+  await showSource()
+  await expect(source).toHaveValue(/## Introduction/)
+  await expect(source).not.toHaveValue(/추가한 한글 문단/)
+  await page.getByLabel("글 제목").fill("Updated English guide")
+  await page.getByRole("button", { name: "로컬 발행" }).click()
+  await expect(dialog.getByLabel("글 주소")).toHaveAttribute("readonly", "")
+  await dialog.getByRole("button", { name: "로컬에 발행" }).click()
+  await expect(page).toHaveURL(`/en/posts/${existing}/`)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Updated English guide")
+  await page.goto(`/posts/${existing}/`)
+  await expect(page.locator("article")).not.toContainText("추가한 한글 문단")
+  await page.getByRole("link", { name: "수정하기" }).click()
+  await showSource()
+  await expect(source).toHaveValue(updated)
+  await page.getByRole("button", { name: "로컬 발행" }).click()
+  await dialog.getByRole("button", { name: "로컬에 발행" }).click()
+  await expect(page).toHaveURL(`/posts/${existing}/`)
+  await expect(page.locator("article")).toContainText("추가한 한글 문단")
+  await expect(page.locator("article time").first()).toHaveText("2026-03-17")
+  expect(readFileSync(`content/posts/ko/${existing}.md`, "utf8")).toBe(original)
 })

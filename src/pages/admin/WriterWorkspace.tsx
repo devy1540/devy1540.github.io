@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { PenLine } from "lucide-react"
 import { AppLink } from "@/components/AppLink"
@@ -7,7 +7,10 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { useMetaTags } from "@/hooks/useMetaTags"
-import { githubCliWriter, listDrafts, localWriter, localPublications, type WriterDraft } from "@/lib/admin/writer"
+import { editArticle, editPath, githubCliWriter, listDrafts, localWriter, localPublications, type WriterDraft } from "@/lib/admin/writer"
+import { getAllPosts } from "@/lib/posts"
+import { postPath } from "@/lib/i18n-routing"
+import { Input } from "@/components/ui/input"
 import { WriterPage } from "./WriterPage"
 
 function useDrafts() {
@@ -38,17 +41,43 @@ export function OpenWriter() {
   const [params] = useSearchParams()
   const navigate = useAppNavigate()
   const id = params.get("id")
+  const edit = params.get("edit")
   const [newId] = useState(() => crypto.randomUUID())
   useEffect(() => {
-    if (!id) {
+    if (!id && edit === null) {
       void navigate(`/admin/write/?id=${newId}`, { replace: true, viewTransition: false })
     }
-  }, [id, navigate, newId])
+  }, [edit, id, navigate, newId])
+  if (edit !== null) {
+    const [language, slug] = edit.split("/")
+    if ((language !== "ko" && language !== "en") || !slug || edit !== `${language}/${slug}`) {
+      return <AppLink to="/admin/">잘못된 글 주소입니다. 목록으로 돌아가기</AppLink>
+    }
+    return <OpenArticle key={edit} language={language} slug={slug} />
+  }
   if (!id) return null
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)) {
     return <AppLink to="/admin/">잘못된 글 주소입니다. 목록으로 돌아가기</AppLink>
   }
   return <OpenDraft key={id} id={id} />
+}
+
+function OpenArticle({ language, slug }: { language: "ko" | "en"; slug: string }) {
+  const [data, setData] = useState<WriterDraft | string>()
+  useEffect(() => {
+    let active = true
+    editArticle({ language, slug }).then(draft => {
+      if (active) setData(draft)
+    }).catch((error: unknown) => {
+      if (active) setData(error instanceof Error ? error.message : "글을 불러오지 못했습니다.")
+    })
+    return () => { active = false }
+  }, [language, slug])
+  if (typeof data === "string") return <PageContainer variant="article">
+    <p role="alert">{data}</p>
+    <AppLink className="underline" to="/admin/">내 글로 돌아가기</AppLink>
+  </PageContainer>
+  return data ? <WriterPage initial={data} /> : <p role="status">수정할 글을 불러오는 중…</p>
 }
 
 function OpenDraft({ id }: { id: string }) {
@@ -65,7 +94,7 @@ export function DraftList() {
   useMetaTags({ title: "내 글", noindex: true })
   const drafts = useDrafts()
   if (!Array.isArray(drafts)) return <AccessStatus error={drafts} />
-  const published = new Map(Array.from(localPublications, ([slug, id]) => [id, slug]))
+  const published = new Map(Array.from(localPublications, ([path, id]) => [id, path]))
   return <PageContainer variant="article">
     <div className="flex items-center justify-between gap-2">
       <h1 className="text-2xl font-bold tracking-tight">내 글</h1>
@@ -78,17 +107,53 @@ export function DraftList() {
     </p>
     <ul className="divide-y border-y">
       {[...drafts].sort((a, b) => b.date.localeCompare(a.date)).map(draft => {
-        const slug = published.get(draft.id)
+        const path = published.get(draft.id)
         return <li key={draft.id} className="flex items-center justify-between gap-3 py-4">
           <AppLink className="min-w-0 hover:underline" to={`/admin/write/?id=${draft.id}`}>
             <div className="truncate font-medium">{draft.title || "제목 없는 글"}</div>
             <time className="text-sm text-muted-foreground">{draft.date}</time>
+            {draft.source && <span className="text-sm text-muted-foreground"> · {draft.source.language.toUpperCase()} 수정본</span>}
           </AppLink>
-          {draft.publication ? <Button asChild variant="outline" size="sm"><a href={draft.publication.url} target="_blank" rel="noopener noreferrer">발행 PR 보기</a></Button> : slug ? <Button asChild variant="outline" size="sm"><AppLink to={`/posts/${slug}/`}>발행본 보기</AppLink></Button>
+          {draft.publication ? <Button asChild variant="outline" size="sm"><a href={draft.publication.url} target="_blank" rel="noopener noreferrer">발행 PR 보기</a></Button> : path ? <Button asChild variant="outline" size="sm"><AppLink to={path}>발행본 보기</AppLink></Button>
             : <Badge variant="secondary">비공개 초안</Badge>}
         </li>
       })}
     </ul>
-    {!drafts.length && <p className="py-12 text-center text-muted-foreground">아직 저장한 글이 없습니다.</p>}
+    {!drafts.length && <p className="py-6 text-center text-muted-foreground">아직 저장한 글이 없습니다.</p>}
+    <PublishedArticles />
   </PageContainer>
+}
+
+function PublishedArticles() {
+  const [query, setQuery] = useState("")
+  const [language, setLanguage] = useState("all")
+  const posts = useMemo(() => [...getAllPosts("ko"), ...getAllPosts("en")]
+    .filter(post => !post.draft && (!post.publishDate || post.publishDate <= new Date().toISOString().slice(0, 10)))
+    .sort((a, b) => b.date.localeCompare(a.date)), [])
+  const needle = query.trim().toLowerCase()
+  const visible = posts.filter(post => (language === "all" || language === post.language) &&
+    [post.title, post.slug, post.series].some(field => field?.toLowerCase().includes(needle)))
+  return <section className="mt-10" aria-labelledby="published-title">
+    <h2 id="published-title" className="text-xl font-bold tracking-tight">기존 글 수정</h2>
+    <div className="my-4 flex gap-2">
+      <Input type="search" aria-label="기존 글 검색" placeholder="제목, 주소, 시리즈로 검색"
+        value={query} onChange={event => setQuery(event.target.value)} />
+      <select className="rounded-md border bg-background px-2 text-sm" aria-label="글 언어"
+        value={language} onChange={event => setLanguage(event.target.value)}>
+        <option value="all">모든 언어</option><option value="ko">한국어</option><option value="en">영어</option>
+      </select>
+    </div>
+    {!visible.length && <p className="text-sm text-muted-foreground">일치하는 글이 없습니다.</p>}
+    <ul className="divide-y">
+      {visible.map(post => <li key={postPath(post.slug, post.language)} className="flex items-center justify-between gap-3 py-3">
+        <div className="min-w-0">
+          <AppLink to={postPath(post.slug, post.language)} className="line-clamp-2 font-medium hover:underline">{post.title}</AppLink>
+          <p className="mt-1 text-xs text-muted-foreground">{post.language.toUpperCase()} · {post.date}</p>
+        </div>
+        <Button asChild size="sm" variant="outline">
+          <AppLink to={editPath(post)} aria-label={`${post.language.toUpperCase()} ${post.title} 수정하기`}>수정하기</AppLink>
+        </Button>
+      </li>)}
+    </ul>
+  </section>
 }

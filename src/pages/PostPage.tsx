@@ -2,7 +2,8 @@ import { useEffect } from "react"
 import { useParams } from "react-router-dom"
 import { AppLink } from "@/components/AppLink"
 import { PostMarkdown } from "@/components/PostMarkdown"
-import { localPublications, localWriter } from "@/lib/admin/writer"
+import { editPath, localPublications, localWriter } from "@/lib/admin/writer"
+import { useAdminAuth } from "@/lib/admin/useAdminAuth"
 import { getPostBySlug, getAdjacentPosts, getAllPosts } from "@/lib/posts"
 import { selectRelatedPosts } from "@/lib/related-posts"
 import { usePostContent } from "@/hooks/usePostData"
@@ -16,7 +17,7 @@ import { TableOfContents } from "@/components/TableOfContents"
 import { Comments } from "@/components/Comments"
 import { SeriesNavigator } from "@/components/SeriesNavigator"
 import { RelatedPosts } from "@/components/RelatedPosts"
-import { AlertCircle, ArrowLeft, ArrowRight, Clock, Eye } from "lucide-react"
+import { AlertCircle, ArrowLeft, ArrowRight, Clock, Eye, PenLine } from "lucide-react"
 import { postSeo } from "@/lib/post-seo"
 import { useMetaTags } from "@/hooks/useMetaTags"
 import { usePageViews } from "@/hooks/usePageViews"
@@ -29,7 +30,8 @@ import { postStructuredData } from "@/lib/structured-data"
 export function PostPage() {
   const { slug } = useParams<{ slug: string }>()
   const { language, t } = useLanguage()
-  const localId = localWriter && language === "ko" && slug ? localPublications.get(slug) : undefined
+  const { isAdmin } = useAdminAuth()
+  const localId = localWriter && slug ? localPublications.get(postPath(slug, language)) : undefined
   const body = usePostContent(slug, language)
   const post = slug ? getPostBySlug(slug, language) : undefined
   const fallbackPost = !post && slug && language === "en" ? getPostBySlug(slug, "ko") : undefined
@@ -107,20 +109,24 @@ export function PostPage() {
     <div className="post-page-layout relative">
       {body.loaded && !isDraft && !isScheduled && <StructuredData data={postStructuredData(post)} />}
       <PageContainer as="article" variant="article" className="post-article-centered min-w-0">
-        <Button asChild variant="ghost" size="sm" className="mb-6 -ml-3">
-          <AppLink to={localizePath("/posts", language)}>
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            {t.post.backToList}
-          </AppLink>
-        </Button>
+        <div className="mb-6 flex items-center justify-between">
+          <Button asChild variant="ghost" size="sm" className="-ml-3">
+            <AppLink to={localizePath("/posts", language)}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              {t.post.backToList}
+            </AppLink>
+          </Button>
+          {isAdmin && !isDraft && !isScheduled && (
+            <Button asChild variant="outline" size="sm">
+              <AppLink to={editPath(post)}><PenLine />{t.post.editPost}</AppLink>
+            </Button>
+          )}
+        </div>
 
         <header className="mb-8">
           {localId && (
             <div className="mb-4 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
               로컬 발행본 · 이 컴퓨터에서만 보입니다
-              <Button asChild size="sm" variant="outline">
-                <AppLink to={`/admin/write/?id=${localId}`}>수정하기</AppLink>
-              </Button>
             </div>
           )}
           {import.meta.env.DEV && isDraft && (

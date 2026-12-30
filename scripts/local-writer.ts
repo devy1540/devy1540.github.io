@@ -1,25 +1,23 @@
-import { randomUUID } from "node:crypto"
+import { createHash, randomUUID } from "node:crypto"
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import type { IncomingMessage } from "node:http"
 import { homedir } from "node:os"
 import { join, resolve, sep } from "node:path"
 import { isDeepStrictEqual } from "node:util"
 import type { Plugin } from "vite"
-import type { LocalPost, WriterDraft } from "../src/types/writer"
-import { uuid, slugPattern, WriterError, validDraft, renderPost } from "./writer-data.ts"
+import type { ArticleRef, LocalPost, WriterDraft } from "../src/types/writer"
+import { articleRef, assertOriginal, importArticle, uuid, slugPattern, WriterError, validDraft, renderPost } from "./writer-data.ts"
 import { checkCliOwner, githubCli } from "./github-cli.ts"
-import { publishPost } from "../worker/github.ts"
+import { publishPost, readArticle } from "../worker/github.ts"
 
-async function readDraft(req: IncomingMessage) {
+async function readBody(req: IncomingMessage): Promise<unknown> {
   let text = ""
   req.setEncoding("utf8")
   for await (const chunk of req) {
     text += chunk
     if (text.length > 2_100_000) throw new WriterError(413, "글이 너무 큽니다.")
   }
-  const draft: unknown = JSON.parse(text)
-  if (!validDraft(draft)) throw new WriterError(400, "글의 형식이나 길이를 확인해 주세요.")
-  return draft
+  return JSON.parse(text)
 }
 
 function replaceFile(path: string, text: string) {
@@ -46,20 +44,42 @@ function openStore(root: string, github: boolean) {
     return readdirSync(posts).filter(name => name.endsWith(".md")).map(name => {
       const raw = readFileSync(join(posts, name), "utf8")
       const id = raw.match(/^localDraft: "([a-f0-9-]+)"$/m)?.[1]
-      const slug = name.slice(0, -3)
+      const language = name.startsWith("en.") ? "en" : "ko"
+      const slug = name.slice(language === "en" ? 3 : 0, -3)
       if (!id || !uuid.test(id) || !slugPattern.test(slug)) throw new WriterError(500, "로컬 발행 파일을 확인해 주세요.")
-      return { id, slug, raw }
+      return { id, slug, raw, language }
     })
+  }
+  const list = () => readdirSync(drafts).filter(name => name.endsWith(".json") && uuid.test(name.slice(0, -5))).map(name => read(name.slice(0, -5)))
+  function readLocal({ language, slug }: ArticleRef) {
+    const path = join(root, "content/posts", language, slug + ".md")
+    if (!existsSync(path)) throw new WriterError(404, "원문 파일을 찾지 못했습니다.")
+    const raw = readFileSync(path, "utf8")
+    return importArticle({ language, slug }, raw, createHash("sha256").update(raw).digest("hex"))
   }
   return {
     dir,
     published,
-    list: () => readdirSync(drafts).filter(name => name.endsWith(".json") && uuid.test(name.slice(0, -5))).map(name => read(name.slice(0, -5))),
+    list,
+    async edit(ref: ArticleRef) {
+      const find = () => list().find(d => (d.source?.language ?? "ko") === ref.language &&
+        (d.source?.slug ?? d.publication?.slug) === ref.slug)
+      const prior = find()
+      if (prior) return prior
+      const draft = github ? await readArticle(githubCli, ref) : readLocal(ref)
+      const concurrent = find()
+      if (concurrent) return concurrent
+      replaceFile(join(drafts, draft.id + ".json"), JSON.stringify(draft))
+      return draft
+    },
     async write(d: WriterDraft, publish: boolean) {
       if (publishing.has(d.id)) throw new WriterError(409, "이미 발행 중인 글입니다.")
       const path = join(drafts, d.id + ".json")
       const current = existsSync(path) ? read(d.id) : null
       delete d.publication
+      delete d.source
+      if (current) assertOriginal(d, current)
+      if (current?.source) d.source = current.source
       if (current?.publication) d.publication = current.publication
       if ((current?.revision ?? 0) !== d.revision) throw new WriterError(409, "다른 탭에서 수정한 글입니다. 사본으로 저장해 주세요.")
       if (!publish) {
@@ -81,13 +101,17 @@ function openStore(root: string, github: boolean) {
         }
       }
       const slug = d.slug
+      const language = d.source?.language ?? "ko"
+      if (d.source && readLocal(d.source).source?.sha !== d.source.sha) throw new WriterError(409, "원문이 변경되어 발행하지 않았습니다.")
       const local = published()
-      if (existsSync(join(root, "content/posts/ko", slug + ".md")) || local.some(p => p.slug === slug && p.id !== d.id)) {
+      if ((!d.source && existsSync(join(root, "content/posts/ko", slug + ".md"))) ||
+        local.some(p => p.language === language && p.slug === slug && p.id !== d.id)) {
         throw new WriterError(409, "이미 사용 중인 글 주소입니다.")
       }
       if (local.some(p => p.id === d.id && p.slug !== slug)) throw new WriterError(409, "이미 발행한 글의 주소는 변경할 수 없습니다.")
-      replaceFile(join(posts, slug + ".md"), renderPost(d, true))
-      return `/posts/${slug}/`
+      const prefix = language === "en" ? "en." : ""
+      replaceFile(join(posts, prefix + slug + ".md"), renderPost(d, true))
+      return `${language === "en" ? "/en" : ""}/posts/${slug}/`
     },
   }
 }
@@ -143,9 +167,14 @@ export function localWriterPlugin(): Plugin {
           if (github) await checkCliOwner()
           if (req.method === "GET" && req.url === "/drafts") res.end(JSON.stringify(store.list()))
           else if (req.method === "GET" && req.url === "/posts") res.end(JSON.stringify(store.published()))
-          else if (req.method === "POST" && (req.url === "/save" || req.url === "/publish")) {
+          else if (req.method === "POST" && (req.url === "/save" || req.url === "/publish" || req.url === "/edit")) {
             if (req.headers.origin !== origin || req.headers["content-type"] !== "application/json") throw new WriterError(403, "잘못된 요청입니다.")
-            const draft = await readDraft(req)
+            const draft = await readBody(req)
+            if (req.url === "/edit") {
+              res.end(JSON.stringify(await store.edit(articleRef(draft))))
+              return
+            }
+            if (!validDraft(draft)) throw new WriterError(400, "글의 형식이나 길이를 확인해 주세요.")
             res.end(JSON.stringify(await store.write(draft, req.url === "/publish")))
           } else throw new WriterError(404, "요청한 경로가 없습니다.")
         } catch (error) {

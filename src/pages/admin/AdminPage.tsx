@@ -12,6 +12,9 @@ const OpenWriter = lazy(() => import("./WriterWorkspace").then(m => ({ default: 
 function OwnerArea({ write = false }: { write?: boolean }) {
   const { isAdmin, status, logout } = useAdminAuth()
   const [params] = useSearchParams()
+  const edit = params.get("edit")
+  const loginPath = write && edit ? "/__writer/login?edit=" + encodeURIComponent(edit)
+    : write ? "/__writer/login?write=1" : "/__writer/login"
   const [failed, setFailed] = useState(false)
   useMetaTags({ title: write ? "글쓰기" : "내 글", noindex: true })
 
@@ -38,7 +41,7 @@ function OwnerArea({ write = false }: { write?: boolean }) {
     </p>}
     {githubCliWriter ? <p>이 Mac에서 GitHub CLI에 로그인한 다음 <code>~/.local/share/devy-github-writer/login.txt</code>에 있는 일회용 주소를 열어 주세요.</p>
       : status === "unavailable" ? <p role="alert">로그인 서버에 연결할 수 없습니다. 잠시 후 다시 시도해 주세요.</p>
-      : <Button disabled={status !== "anonymous"} onClick={() => window.location.assign(write ? "/__writer/login?write=1" : "/__writer/login")}>
+      : <Button disabled={status !== "anonymous"} onClick={() => window.location.assign(loginPath)}>
         {status === "checking" ? "로그인 확인 중…" : "GitHub로 로그인"}
       </Button>}
   </div>

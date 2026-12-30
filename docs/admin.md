@@ -24,10 +24,16 @@
 
 로컬 테스트와 Mac의 GitHub 발행 모드, 운영 서버는 초안을 따로 저장합니다. 로컬 초안은 자동으로 업로드되지 않습니다.
 
+## 기존 글 수정
+
+1. 로그인 후 글 상세 상단에서 **수정하기**를 누릅니다. 영어 글은 **Edit post**로 표시됩니다. **관리자 → 기존 글 수정**에서도 제목, 주소, 시리즈를 검색하고 언어를 선택할 수 있습니다.
+2. 처음 열면 해당 언어의 원문을 비공개 수정본으로 가져옵니다. 다음에 열면 자동 저장된 수정본을 이어서 편집합니다. 초안을 저장해도 공개된 글은 바뀌지 않습니다.
+3. **미리보기**로 확인하고 **다시 발행 → GitHub에 공개**를 누릅니다. 기존 주소, 작성일, 시리즈와 순서는 유지하고 수정일은 마지막으로 저장한 UTC 날짜를 씁니다.
+
 ## 공개 및 수정
 
 - 발행을 확인하면 공개 브랜치와 PR이 생성됩니다. 공개된 내용은 병합 전에 이미 GitHub에서 볼 수 있습니다. 초안에 비밀이나 개인정보를 포함하지 마세요.
-- 대상은 `devy1540/devy1540.github.io`의 `content/posts/ko/<slug>.md` 한 파일입니다. 같은 주소의 다른 글을 덮어쓰지 않습니다.
+- 새 글은 `content/posts/ko/<slug>.md`에 발행합니다. 기존 글은 원래의 `ko` 또는 `en` 파일 하나만 변경합니다. 원문을 가져온 뒤 GitHub에서 파일이 변경되거나 삭제되면 발행을 중단합니다.
 - 필수 검사를 통과하면 자동 병합되어 Pages 배포가 시작됩니다. 자동 병합을 설정하지 못했다면 화면에 표시된 PR에서 검사 결과를 확인하고 직접 병합합니다. PR 생성과 배포 완료는 별개입니다.
 - 편집기로 발행한 글은 해당 초안을 다시 열어 수정합니다. 이전 PR이 열려 있다면 먼저 병합 결과를 확인합니다. 저장소에서 파일을 직접 변경한 경우 수정본으로 덮어쓰지 않습니다.
 - 로그인이 만료되면 기존 탭을 유지한 채 새 탭에서 로그인하고 저장을 다시 시도합니다.
@@ -38,6 +44,6 @@ GitHub Pages와 인증 서버는 별도로 배포합니다. Pages에 서버 시�
 
 1. 블로그 저장소에만 설치된 GitHub App에 `https://dev.devy.dev/__writer/callback`을 정확히 일치하는 콜백으로 추가합니다. Contents와 Pull requests의 읽기 및 쓰기 권한이 필요합니다.
 2. 비공개 Cloudflare D1 데이터베이스에 `worker/schema.sql`을 적용하고 Worker에 `DB`로 연결합니다. GitHub App의 클라이언트 시크릿은 Worker의 암호화된 시크릿 `GITHUB_CLIENT_SECRET`에만 설정합니다.
-3. `pnpm exec esbuild worker/index.ts --bundle --format=esm --platform=browser --outfile=dist-worker/index.js`로 빌드합니다. 모듈 형식 Worker를 배포하고 프록시된 호스트의 `dev.devy.dev/__writer/*` 경로만 연결합니다. 해당 경로에는 응답 캐시를 사용하지 않습니다.
+3. `pnpm exec esbuild worker/index.ts --bundle --format=esm --platform=browser --outfile=dist-worker/index.js`로 빌드합니다. `redirect: "error"`를 지원하도록 호환성 날짜는 2026-12-22 이상으로 설정합니다. 모듈 형식 Worker를 배포하고 프록시된 호스트의 `dev.devy.dev/__writer/*` 경로만 연결합니다. 해당 경로에는 응답 캐시를 사용하지 않습니다.
 4. 로그인하지 않은 브라우저에서 `/__writer/session`의 authenticated 값이 false이고 `/__writer/drafts`가 401인지 확인합니다. 소유자로 로그인해 초안을 저장하고 새로고침한 뒤 복원되는지 확인합니다.
 5. `pnpm test:owner`는 외부 요청을 대체해 OAuth, 권한, 초안 버전, GitHub 충돌 처리와 자동 병합을 검사합니다. `pnpm test:browser`도 실제 발행 요청을 전송하지 않습니다.
