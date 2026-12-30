@@ -1,6 +1,6 @@
-import { articleRef, assertOriginal, renderPost, slugPattern, validDraft, WriterError } from "../scripts/writer-data.ts"
+import { articleRef, assertOriginal, deletionTarget, draftDeletion, postDeletion, renderPost, slugPattern, validDraft, WriterError } from "../scripts/writer-data.ts"
 import type { ArticleRef, Publication, WriterDraft } from "../src/types/writer.ts"
-import { ownerId, publishPost, readArticle } from "./github.ts"
+import { deletePost, ownerId, publishPost, readArticle } from "./github.ts"
 
 const origin = "https://dev.devy.dev"
 const callback = origin + "/__writer/callback"
@@ -205,10 +205,21 @@ async function handle(request: Request, env: Env): Promise<Response> {
     const rows = await env.DB.prepare("SELECT body,updated,publication FROM drafts ORDER BY updated DESC").all<Row>()
     return reply(rows.results.map(withPublication))
   }
-  if (!get && (route === "save" || route === "publish" || route === "edit")) {
+  if (!get && ["save", "publish", "edit", "delete-preview", "delete-post", "delete-draft"].includes(route)) {
     const body = await request.text()
     if (new TextEncoder().encode(body).length > 1_000_000) throw new WriterError(413, "초안은 UTF-8 기준 1MB 이내로 저장해 주세요.")
     const draft: unknown = JSON.parse(body)
+    if (route === "delete-preview") {
+      return reply(deletionTarget(await readArticle(session.token, articleRef(draft))))
+    }
+    if (route === "delete-post") return reply(await deletePost(session.token, postDeletion(draft)))
+    if (route === "delete-draft") {
+      const { id, revision } = draftDeletion(draft)
+      const change = await env.DB.prepare("DELETE FROM drafts WHERE id=? AND revision=? AND publishing_until <= ?")
+        .bind(id, revision, Date.now()).run()
+      if (!change.meta.changes) throw new WriterError(409, "초안이 변경되었거나 발행 중입니다. 목록을 새로고침해 주세요.")
+      return reply({ deleted: true })
+    }
     if (route === "edit") return openArticle(env, session.token, articleRef(draft))
     if (!validDraft(draft)) throw new WriterError(400, "글의 형식이나 길이를 확인해 주세요.")
     return route === "save" ? save(env, draft) : publish(env, draft, session.token)

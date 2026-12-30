@@ -1,4 +1,4 @@
-import type { ArticleRef, LocalPost, Publication, WriterDraft } from "@/types/writer"
+import type { ArticleRef, LocalEntry, Publication, WriterDraft } from "@/types/writer"
 import { postPath } from "@/lib/i18n-routing"
 export type { WriterDraft } from "@/types/writer"
 
@@ -29,9 +29,13 @@ export async function writerRequest<T>(path: string, body?: object): Promise<T> 
 }
 
 export async function loadLocalPublications() {
-  const posts = await writerRequest<LocalPost[]>("posts")
+  const posts = await writerRequest<LocalEntry[]>("posts")
   writerSignedIn = true
-  for (const post of posts) localPublications.set(postPath(post.slug, post.language), post.id)
+  for (const post of posts) {
+    const path = postPath(post.slug, post.language)
+    if ("id" in post) localPublications.set(path, post.id)
+    else localPublications.delete(path)
+  }
   return posts
 }
 

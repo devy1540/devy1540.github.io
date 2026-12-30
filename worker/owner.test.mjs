@@ -64,7 +64,7 @@ function setup(t) {
 test("임의의 state, 로그인 표시 쿠키, 같은 이름의 다른 계정으로는 로그인할 수 없다", async t => {
   const { call, login, github, db } = setup(t)
   assert.equal((await call("callback?code=test&state=wrong")).headers.get("location"), "/admin/?error=login")
-  for (const route of ["drafts", "save", "publish", "edit"]) {
+  for (const route of ["drafts", "save", "publish", "edit", "delete-preview", "delete-post", "delete-draft"]) {
     const res = await call(route, "devy_signed_in=1", route === "drafts" ? undefined : draft)
     assert.equal(res.status, 401)
   }
@@ -72,6 +72,31 @@ test("임의의 state, 로그인 표시 쿠키, 같은 이름의 다른 계정�
   github.user = 42
   assert.equal((await login()).headers.get("location"), "/admin/?error=owner")
   assert.equal(db.prepare("SELECT count(*) AS n FROM sessions").get().n, 0)
+})
+
+test("삭제 미리보기는 초안을 만들지 않으며 공개 글과 비공개 초안 삭제는 별도로 확인한다", async t => {
+  const { call, login, db, github } = setup(t)
+  const cookie = (await login()).headers.getSetCookie().find(c => c.startsWith("__Host-devy_writer=")).split(";")[0]
+  const target = { language: "en", slug: "my-post" }
+  const preview = await (await call("delete-preview", cookie, target)).json()
+  assert.deepEqual(preview, { ...target, title: "en 원문", sha: "f".repeat(40) })
+  assert.deepEqual(await (await call("drafts", cookie)).json(), [])
+  assert.equal((await call("delete-post", cookie, preview)).status, 400)
+  assert.equal((await call("delete-post", cookie, { ...target, confirmation: "삭제" })).status, 400)
+  assert.equal((await call("delete-post", cookie, { ...preview, confirmation: "삭제" }, "https://example.org")).status, 403)
+  const saved = await (await call("edit", cookie, target)).json()
+  const item = { id: saved.id, revision: saved.revision }
+  assert.equal((await call("delete-draft", cookie, item)).status, 400)
+  const confirmed = { ...item, confirmation: "삭제" }
+  assert.equal((await call("delete-draft", cookie, { ...confirmed, revision: 9 })).status, 409)
+  db.prepare("UPDATE drafts SET publishing_until=?").run(Date.now() + 60000)
+  assert.equal((await call("delete-draft", cookie, confirmed)).status, 409)
+  db.exec("UPDATE drafts SET publishing_until=0")
+  assert.deepEqual(await (await call("delete-draft", cookie, confirmed)).json(), { deleted: true })
+  assert.equal((await call("delete-draft", cookie, confirmed)).status, 409)
+  assert.deepEqual(await (await call("delete-preview", cookie, target)).json(), preview)
+  github.user = 1
+  assert.equal((await call("delete-post", cookie, { ...preview, confirmation: "삭제" })).status, 403)
 })
 
 test("기존 글은 언어별로 한 번만 가져오고 서버가 작성일과 경로, 원본 버전을 보호한다", async t => {

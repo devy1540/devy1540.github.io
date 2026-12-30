@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { lazy, Suspense, useEffect } from "react"
 import { useParams } from "react-router-dom"
 import { AppLink } from "@/components/AppLink"
 import { PostMarkdown } from "@/components/PostMarkdown"
@@ -26,6 +26,8 @@ import { useLanguage } from "@/i18n"
 import { localizePath, postPath, setStoredLanguage } from "@/lib/i18n-routing"
 import { StructuredData } from "@/components/StructuredData"
 import { postStructuredData } from "@/lib/structured-data"
+
+const DeleteButton = lazy(() => import("@/components/editor/DeleteButton").then(m => ({ default: m.DeleteButton })))
 
 export function PostPage() {
   const { slug } = useParams<{ slug: string }>()
@@ -117,9 +119,14 @@ export function PostPage() {
             </AppLink>
           </Button>
           {isAdmin && !isDraft && !isScheduled && (
-            <Button asChild variant="outline" size="sm">
-              <AppLink to={editPath(post)}><PenLine />{t.post.editPost}</AppLink>
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button asChild variant="outline" size="sm">
+                <AppLink to={editPath(post)}><PenLine />{t.post.editPost}</AppLink>
+              </Button>
+              <Suspense fallback={null}>
+                <DeleteButton key={postPath(post.slug, post.language)} kind="post" post={post} />
+              </Suspense>
+            </div>
           )}
         </div>
 
