@@ -1,13 +1,13 @@
 {
-  "name": "Devy Archive",
-  "image": "",
+  "name": "Archive IX",
+  "image": "95e52ca429af259600981457a9d3b6738ebfcc3a",
   "ko": {
-    "slogan": "What works, and why.",
-    "intro": "Devy Archive는 Devy의 기술 블로그입니다. 백엔드·인프라·AI를 개발하고 운영하며 배운 것을 기록합니다.",
-    "title": "Devy 블로그 — 백엔드·인프라·AI 개발 기록",
-    "description": "Devy의 기술 블로그입니다. 백엔드·클라우드 인프라·AI 개발과 운영에서 겪은 문제와 해결 과정을 기록합니다.",
+    "slogan": "Simple is best",
+    "intro": "단순한 구현을 위해 복잡하게 고민한 흔적들을 남깁니다",
+    "title": "Devy의 기술 블로그",
+    "description": "백엔드, 클라우드 인프라, AI를 개발하고 운영하며 마주한 문제와 더 단순한 해결책을 찾아가는 과정의 흔적을 남깁니다.",
     "shareTitle": "",
-    "shareDescription": "",
+    "shareDescription": "Simple is best. - Archive IX,  Devy의 기술 블로그",
     "imageAlt": "What works, and why. — Engineering notes by Devy"
   },
   "en": {
