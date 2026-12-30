@@ -4,6 +4,7 @@ export type { WriterDraft } from "@/types/writer"
 
 export const localWriter = import.meta.env.DEV && import.meta.env.MODE === "writer"
 export const githubCliWriter = import.meta.env.DEV && import.meta.env.MODE === "github"
+export const githubLoginPath = "/__writer/login"
 export const localPublications = new Map<string, string>()
 export let writerSignedIn = false
 

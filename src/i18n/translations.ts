@@ -246,6 +246,7 @@ export interface Translations {
     toggleLanguage: string
     keyboardShortcuts: string
     blogInfo: string
+    githubLogin: string
     shortcutSearch: string
     shortcutSidebar: string
     shortcutHelp: string
@@ -506,6 +507,7 @@ export const ko: Translations = {
     toggleLanguage: "언어 변경",
     keyboardShortcuts: "단축키",
     blogInfo: "블로그 정보 더보기",
+    githubLogin: "GitHub 로그인",
     shortcutSearch: "검색 열기",
     shortcutHelp: "단축키 안내 열기",
     shortcutSidebar: "사이드바 토글",
@@ -766,6 +768,7 @@ export const en: Translations = {
     toggleLanguage: "Toggle language",
     keyboardShortcuts: "Keyboard Shortcuts",
     blogInfo: "More blog information",
+    githubLogin: "Sign in with GitHub",
     shortcutSearch: "Open search",
     shortcutHelp: "Open shortcuts guide",
     shortcutSidebar: "Toggle sidebar",

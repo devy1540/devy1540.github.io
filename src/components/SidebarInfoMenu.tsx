@@ -1,6 +1,6 @@
 import { useRef, useState, type ComponentProps, type MouseEvent } from "react"
-import { AppNavLink } from "@/components/AppLink"
-import { Ellipsis, Keyboard, ShieldCheck } from "lucide-react"
+import { AppLink, AppNavLink } from "@/components/AppLink"
+import { Ellipsis, Keyboard, LogIn, ShieldCheck } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -11,6 +11,8 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { useIsHydrated } from "@/hooks/useHydratedSearchParams"
 import { useLanguage } from "@/i18n"
+import { useAdminAuth } from "@/lib/admin/useAdminAuth"
+import { githubCliWriter, githubLoginPath, localWriter } from "@/lib/admin/writer"
 import { localizePath } from "@/lib/i18n-routing"
 import { useKeyboardShortcuts } from "@/components/keyboard-shortcuts-context"
 
@@ -20,6 +22,7 @@ type SidebarInfoMenuProps = ComponentProps<typeof Button> & {
 
 export function SidebarInfoMenu({ onNavigate, ...buttonProps }: SidebarInfoMenuProps) {
   const { language, t } = useLanguage()
+  const { status } = useAdminAuth()
   const hydrated = useIsHydrated()
   const privacyPath = localizePath("/privacy", language)
   const { openShortcuts } = useKeyboardShortcuts()
@@ -61,6 +64,14 @@ export function SidebarInfoMenu({ onNavigate, ...buttonProps }: SidebarInfoMenuP
             {t.common.privacy}
           </AppNavLink>
         </DropdownMenuItem>
+        {!localWriter && !githubCliWriter && status === "anonymous" && (
+          <DropdownMenuItem asChild className="min-h-11">
+            <AppLink to={githubLoginPath} reloadDocument>
+              <LogIn className="size-4" />
+              {t.components.githubLogin}
+            </AppLink>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <p className="px-2 py-1.5 text-xs text-muted-foreground">&copy; {new Date().getFullYear()} Devy</p>
       </DropdownMenuContent>

@@ -27,6 +27,8 @@ for (const scenario of [
     const menu = page.getByRole("menu", { name: scenario.more, exact: true })
     await expect(menu).toBeVisible()
     await expect(menu).toContainText("Devy")
+    const login = scenario.path === "/" ? "GitHub 로그인" : "Sign in with GitHub"
+    await expect(menu.getByRole("menuitem", { name: login, exact: true })).toHaveAttribute("href", "/__writer/login")
     const policy = menu.getByRole("menuitem", { name: scenario.policy, exact: true })
     await expect(policy).toHaveAttribute("href", scenario.destination)
     await page.keyboard.press("Escape")
@@ -68,3 +70,42 @@ test("mobile information menu has a touch target, preserves the drawer on Escape
   await expect(page.locator("main h1")).toHaveText("개인정보처리방침")
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })
+
+for (const mobile of [false, true]) {
+  test(`더보기에서 GitHub 인증을 시작하고 로그인 후에는 관리자 메뉴를 표시한다 (${mobile ? "모바일" : "데스크톱"})`, async ({ page }) => {
+    let loginRequests = 0
+    let sessionRequests = 0
+    await page.route("**/__writer/login", route => {
+      loginRequests++
+      return route.fulfill({ status: 303, headers: { location: "/admin/" } })
+    })
+    await page.route("**/__writer/session", route => {
+      sessionRequests++
+      return route.fulfill({ json: { authenticated: true } })
+    })
+    await page.route("**/__writer/drafts", route => route.fulfill({ json: [] }))
+    await page.setViewportSize(mobile ? { width: 320, height: 720 } : { width: 1440, height: 900 })
+    await page.goto("/")
+    const openSidebar = async () => {
+      if (mobile) await page.getByRole("button", { name: "메뉴 열기", exact: true }).click()
+    }
+    const more = page.getByRole("button", { name: "블로그 정보 더보기", exact: true })
+    const login = page.getByRole("menuitem", { name: "GitHub 로그인", exact: true })
+    await openSidebar()
+    await more.click()
+    await expect(login).toBeVisible()
+    await expect.poll(async () => (await login.boundingBox())?.height).toBeGreaterThanOrEqual(44)
+    expect(loginRequests).toBe(0)
+    expect(sessionRequests).toBe(0)
+    if (mobile) await login.click()
+    else await login.press("Enter")
+    await expect(page).toHaveURL(/\/admin\/$/)
+    await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeVisible()
+    expect(loginRequests).toBe(1)
+    await openSidebar()
+    await expect(page.getByRole("link", { name: "관리자", exact: true })).toBeVisible()
+    await more.click()
+    await expect(page.getByRole("menuitem", { name: "단축키" })).toBeVisible()
+    await expect(login).toHaveCount(0)
+  })
+}
