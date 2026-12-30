@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.0](https://github.com/devy1540/devy1540.github.io/compare/v1.36.0...v1.37.0) (2026-12-30)
+
+
+### 새로운 기능
+
+* **design-system:** 공통 디자인 규칙을 상속하고 GitBook 목차와 예시 통합 ([#274](https://github.com/devy1540/devy1540.github.io/issues/274)) ([badb2b3](https://github.com/devy1540/devy1540.github.io/commit/badb2b3d8c0c65bf79fabd113e1beaaefc606a12))
+
 ## [1.36.0](https://github.com/devy1540/devy1540.github.io/compare/v1.35.0...v1.36.0) (2026-12-30)
 
 
