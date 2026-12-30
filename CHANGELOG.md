@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.41.1](https://github.com/devy1540/devy1540.github.io/compare/v1.41.0...v1.41.1) (2026-12-30)
+
+
+### 문서
+
+* **blog:** ko test-post 글 삭제 ([db99b4b](https://github.com/devy1540/devy1540.github.io/commit/db99b4bcb9b1b75d0c9b0e4819e7c16334965f3b))
+
 ## [1.41.0](https://github.com/devy1540/devy1540.github.io/compare/v1.40.1...v1.41.0) (2026-12-30)
 
 
