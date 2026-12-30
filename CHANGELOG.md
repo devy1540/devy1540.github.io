@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.38.1](https://github.com/devy1540/devy1540.github.io/compare/v1.38.0...v1.38.1) (2026-12-30)
+
+
+### 문서
+
+* **blog:** test-post 글 발행 ([5507e77](https://github.com/devy1540/devy1540.github.io/commit/5507e777fad617d03155c1f561644595d86b86ac))
+
 ## [1.38.0](https://github.com/devy1540/devy1540.github.io/compare/v1.37.0...v1.38.0) (2026-12-30)
 
 
