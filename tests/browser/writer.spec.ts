@@ -60,6 +60,26 @@ test("모바일 초안 스켈레톤은 모션 감소를 따르고 목록이 도�
   expect(await search.evaluate(el => el.getBoundingClientRect().top)).toBe(searchTop)
 })
 
+test("새 글은 초안을 기다리는 동안 편집기 위치에 스켈레톤을 표시한다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 })
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  const release = await delayDrafts(page)
+  await page.goto("/admin/write/")
+  await expect(page).toHaveURL(/write\/?\?id=/)
+  const loading = page.getByRole("status", { name: "글 편집기 불러오는 중" })
+  const placeholder = loading.locator('[data-slot="skeleton"]').first()
+  await expect(placeholder).toBeVisible()
+  await expect(placeholder).toHaveCSS("animation-name", "none")
+  await expect(loading).toHaveText("")
+  await expect(page.getByLabel("글 제목")).toHaveCount(0)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375)
+  const top = await loading.evaluate(el => el.getBoundingClientRect().top)
+  release()
+  await expect(page.getByLabel("글 제목")).toBeEditable()
+  await expect(loading).toHaveCount(0)
+  expect(await page.locator(".post-page-layout").evaluate(el => el.getBoundingClientRect().top)).toBe(top)
+})
+
 test("관리자는 GitHub 연결 후에만 초안을 열고 공개를 확인한 뒤 발행한다", async ({ page, baseURL }) => {
   let signedIn = false
   let revision = 0
@@ -108,6 +128,8 @@ test("기존 글 수정은 소유자에게만 표시되고 같은 주소로 다�
   const path = `/posts/${slug}/`
   let revision = 1
   let published: Record<string, unknown> | undefined
+  let releaseEdit!: () => void
+  const pendingEdit = new Promise<void>(resolve => { releaseEdit = resolve })
   const original = {
     id: "32737d2a-98fd-42d7-8726-c1aadbe63dfa", date: "2026-03-17",
     slug, title: "원문 제목", tags: ["AI"], description: "원문 요약", markdown: "원문입니다.",
@@ -121,6 +143,7 @@ test("기존 글 수정은 소유자에게만 표시되고 같은 주소로 다�
     if (url.pathname === "/__writer/session") return route.fulfill({ json: { authenticated: (await req.headerValue("cookie"))?.includes("devy_signed_in=1") } })
     if (url.pathname === "/__writer/edit") {
       expect(req.postDataJSON()).toEqual({ language: "ko", slug })
+      await pendingEdit
       return route.fulfill({ json: { ...original, revision } })
     }
     if (url.pathname === "/__writer/save") return route.fulfill({ json: ++revision })
@@ -138,7 +161,13 @@ test("기존 글 수정은 소유자에게만 표시되고 같은 주소로 다�
   await page.context().addCookies([{ name: "devy_signed_in", value: "1", url: baseURL! }])
   await page.reload()
   await edit.click()
+  const loading = page.getByRole("status", { name: "글 편집기 불러오는 중" })
+  await expect(loading.locator('[data-slot="skeleton"]').first()).toBeVisible()
+  await expect(loading).toHaveText("")
+  await expect(page.getByRole("button", { name: "다시 발행" })).toHaveCount(0)
+  releaseEdit()
   await expect(page.getByLabel("글 제목")).toHaveValue(original.title)
+  await expect(loading).toHaveCount(0)
   await page.getByLabel("글 제목").fill("수정한 제목")
   await page.getByRole("button", { name: "다시 발행" }).click()
   const dialog = page.getByRole("dialog")

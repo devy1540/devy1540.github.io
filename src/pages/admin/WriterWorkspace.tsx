@@ -12,6 +12,7 @@ import { postPath } from "@/lib/i18n-routing"
 import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
 import { DeleteButton } from "@/components/editor/DeleteButton"
+import { WriterSkeleton } from "./WriterSkeleton"
 
 const WriterPage = lazy(() => import("./WriterPage").then(m => ({ default: m.WriterPage })))
 
@@ -29,13 +30,11 @@ function useDrafts() {
   return data
 }
 
-function AccessStatus({ error }: { error?: string }) {
+function AccessError({ error }: { error: string }) {
   return <PageContainer variant="article">
-    {error ? <>
-      <h1 className="mb-3 text-xl font-bold">글쓰기 권한을 확인해 주세요</h1>
-      <p role="alert">{error}</p>
-      <p className="mt-3 text-sm text-muted-foreground">{localWriter ? "이 Mac의 ~/.local/share/devy-writer/login.txt에 있는 일회용 주소를 열어 주세요." : "다시 로그인한 후 시도해 주세요."}</p>
-    </> : <p role="status">초안을 불러오는 중…</p>}
+    <h1 className="mb-3 text-xl font-bold">글쓰기 권한을 확인해 주세요</h1>
+    <p role="alert">{error}</p>
+    <p className="mt-3 text-sm text-muted-foreground">{localWriter ? "이 Mac의 ~/.local/share/devy-writer/login.txt에 있는 일회용 주소를 열어 주세요." : "다시 로그인한 후 시도해 주세요."}</p>
   </PageContainer>
 }
 
@@ -57,7 +56,7 @@ export function OpenWriter() {
     }
     return <OpenArticle key={edit} language={language} slug={slug} />
   }
-  if (!id) return null
+  if (!id) return <WriterSkeleton />
   if (!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(id)) {
     return <AppLink to="/admin/">잘못된 글 주소입니다. 목록으로 돌아가기</AppLink>
   }
@@ -79,12 +78,13 @@ function OpenArticle({ language, slug }: { language: "ko" | "en"; slug: string }
     <p role="alert">{data}</p>
     <AppLink className="underline" to="/admin/">내 글로 돌아가기</AppLink>
   </PageContainer>
-  return data ? <WriterPage initial={data} /> : <p role="status">수정할 글을 불러오는 중…</p>
+  return data ? <WriterPage initial={data} /> : <WriterSkeleton editing />
 }
 
 function OpenDraft({ id }: { id: string }) {
   const drafts = useDrafts()
-  if (!Array.isArray(drafts)) return <AccessStatus error={drafts} />
+  if (drafts === undefined) return <WriterSkeleton />
+  if (typeof drafts === "string") return <AccessError error={drafts} />
   const initial = drafts.find(draft => draft.id === id) ?? {
     id, revision: 0, title: "", date: new Date().toISOString().slice(0, 10),
     tags: [], markdown: "", slug: "", description: "",
@@ -94,7 +94,7 @@ function OpenDraft({ id }: { id: string }) {
 
 export function DraftList() {
   const data = useDrafts()
-  if (typeof data === "string") return <AccessStatus error={data} />
+  if (typeof data === "string") return <AccessError error={data} />
   return <PageContainer variant="article">
     <div className="flex flex-wrap items-center gap-2">
       <h1 className="mr-auto text-2xl font-bold tracking-tight">내 글</h1>

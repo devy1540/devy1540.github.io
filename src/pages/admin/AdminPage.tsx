@@ -6,6 +6,7 @@ import { useMetaTags } from "@/hooks/useMetaTags"
 import { useAdminAuth } from "@/lib/admin/useAdminAuth"
 import { githubCliWriter, githubLoginPath, localWriter } from "@/lib/admin/writer"
 import { DraftList, OpenWriter } from "./WriterWorkspace"
+import { WriterSkeleton } from "./WriterSkeleton"
 
 const BlogSettings = lazy(() => import("./BlogSettings").then(m => ({ default: m.BlogSettings })))
 
@@ -19,9 +20,12 @@ function OwnerArea({ write = false }: { write?: boolean }) {
   const [failed, setFailed] = useState(false)
   useMetaTags({ title: write ? "글쓰기" : settings ? "블로그 설정" : "내 글", noindex: true })
 
+  if (write && !localWriter && status === "checking") return <WriterSkeleton />
+
   if (localWriter || isAdmin) {
-    return <Suspense fallback={<p role="status">글을 불러오는 중…</p>}>
-      {!write && !localWriter && (
+    if (write) return <Suspense fallback={<WriterSkeleton editing={edit !== null} />}><OpenWriter /></Suspense>
+    return <Suspense fallback={<p role="status">설정을 불러오는 중…</p>}>
+      {!localWriter && (
         <div className="mx-auto mb-4 flex max-w-4xl items-center justify-end gap-2 text-sm text-muted-foreground">
           devy1540
           <Button size="sm" variant="ghost" onClick={() => logout().catch(() => setFailed(true))}>
@@ -30,7 +34,7 @@ function OwnerArea({ write = false }: { write?: boolean }) {
           {failed && <span role="alert">로그아웃에 실패했습니다. 다시 시도해 주세요.</span>}
         </div>
       )}
-      {write ? <OpenWriter /> : settings ? <BlogSettings /> : <DraftList />}
+      {settings ? <BlogSettings /> : <DraftList />}
     </Suspense>
   }
 
