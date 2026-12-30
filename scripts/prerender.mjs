@@ -99,6 +99,11 @@ const routes = getPrerenderRoutes()
 for (const route of routes) {
   const appHtml = await render(route.path)
   let html = injectAppHtml(withHead(template, route), appHtml, route.path)
+  if (route.path.startsWith("/admin/")) {
+    html = html
+      .replace(/<script async src="https:\/\/pagead2[^>]+><\/script>/, "")
+      .replace(/<!-- Google Tag Manager( \(noscript\))? -->[\s\S]*?<!-- End Google Tag Manager\1 -->/g, "")
+  }
   const postData = getPostHydrationData(route.path)
   if (postData) {
     html = html.replace("</body>", `<script id="post-hydration-data" type="application/json">${safeJsonLd(postData)}</script>\n</body>`)

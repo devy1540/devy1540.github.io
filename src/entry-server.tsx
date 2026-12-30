@@ -74,10 +74,10 @@ export function getPrerenderRoutes(): PrerenderRoute[] {
       noindex: true,
     },
     {
-      path: "/admin/callback/",
+      path: "/admin/write/",
       language: "ko" as const,
-      title: "로그인 처리",
-      description: "GitHub 로그인 처리 중입니다.",
+      title: "글쓰기",
+      description: "관리자 전용 글쓰기 화면.",
       noindex: true,
     },
     ...localizedProjectRoutes("ko", koProjects),

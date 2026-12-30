@@ -19,6 +19,7 @@
   },
   "include": [
     "vite.config.ts",
+    "worker/*.ts",
     "playwright.config.ts",
     "playwright.writer.config.ts",
     "tests/browser",

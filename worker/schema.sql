@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS sessions (
+  sid TEXT PRIMARY KEY,
+  token TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS drafts (
+  id TEXT PRIMARY KEY,
+  revision INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  updated INTEGER NOT NULL,
+  publication TEXT,
+  publishing_until INTEGER NOT NULL DEFAULT 0
+);

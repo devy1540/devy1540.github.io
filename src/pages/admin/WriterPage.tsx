@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react"
-import { ArrowLeft, Eye, LockKeyhole, Pencil, Plus, X } from "lucide-react"
+import { ArrowLeft, ExternalLink, Eye, LockKeyhole, Pencil, Plus, X } from "lucide-react"
 import { AppLink } from "@/components/AppLink"
 import { PageContainer } from "@/components/PageContainer"
 import { PostMarkdown } from "@/components/PostMarkdown"
@@ -13,10 +13,37 @@ import {
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Separator } from "@/components/ui/separator"
+import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { useMetaTags } from "@/hooks/useMetaTags"
-import { localPublications, publishDraft, type WriterDraft } from "@/lib/admin/writer"
+import { githubCliWriter, localPublications, localWriter, publishDraft, type WriterDraft } from "@/lib/admin/writer"
 import { getReadingMinutes } from "@/lib/reading-time"
-import { useWriterDraft } from "./WriterDraft"
+import type { Publication } from "@/types/writer"
+import { useWriterDraft, writerError } from "./WriterDraft"
+
+const publishLabel = localWriter ? "로컬 발행" : githubCliWriter ? "GitHub 발행" : "발행하기"
+
+function PublicationStatus({ publication }: { publication: Publication }) {
+  const message = publication.merged
+    ? "GitHub에 병합됐습니다. 배포가 끝나면 블로그에 반영됩니다."
+    : publication.autoMerge
+      ? "검사를 통과하면 자동으로 병합되고 배포가 시작됩니다."
+      : "자동 병합이 설정되지 않았습니다. GitHub에서 검사 결과를 확인하고 직접 병합해 주세요."
+  return (
+    <div className="space-y-1 text-sm">
+      <a className="inline-flex items-center gap-1 font-medium underline underline-offset-4"
+        href={publication.url} target="_blank" rel="noopener noreferrer">
+        GitHub에서 공개 PR 보기 <ExternalLink aria-hidden className="size-3.5" />
+      </a>
+      <p className="text-muted-foreground">{message}</p>
+    </div>
+  )
+}
+
+function LoginLink() {
+  return <Button asChild variant="outline" size="sm">
+    <AppLink to="/admin/" target="_blank" rel="noopener noreferrer">새 탭에서 로그인 <ExternalLink aria-hidden /></AppLink>
+  </Button>
+}
 
 const statusLabels = {
   new: "비공개 초안",
@@ -33,7 +60,6 @@ export function WriterPage({ initial }: { initial: WriterDraft }) {
   const [publishOpen, setPublishOpen] = useState(false)
   const body = useRef<HTMLDivElement>(null)
   const onChange = useCallback((markdown: string) => edit({ markdown }), [edit])
-  const error = typeof status === "object" ? status.error : null
 
   return (
     <div className="post-page-layout relative" inert={status === "copying"}>
@@ -54,15 +80,16 @@ export function WriterPage({ initial }: { initial: WriterDraft }) {
             {preview ? "편집으로" : "미리보기"}
           </Button>
           <Button size="sm" className="max-sm:px-1.5" disabled={!draft.title.trim() || !draft.markdown.trim()}
-            onClick={() => setPublishOpen(true)}>로컬 발행</Button>
+            onClick={() => setPublishOpen(true)}>{publishLabel}</Button>
         </div>
-        {error && !publishOpen && (
+        {typeof status === "object" && !publishOpen && (
           <Alert variant="destructive" className="mb-4">
             <AlertDescription>
-              <p>{error}</p>
+              <p>{status.error}</p>
               <div className="mt-1 flex flex-wrap gap-2 text-foreground">
+                {status.needsLogin && <LoginLink />}
                 <Button variant="outline" size="sm" onClick={() => void save()}>다시 시도</Button>
-                <Button variant="outline" size="sm" onClick={() => void saveCopy()}>사본으로 저장</Button>
+                {!status.needsLogin && <Button variant="outline" size="sm" onClick={() => void saveCopy()}>사본으로 저장</Button>}
               </div>
             </AlertDescription>
           </Alert>
@@ -94,6 +121,9 @@ export function WriterPage({ initial }: { initial: WriterDraft }) {
             )}
           </div>
           <WriterTags tags={draft.tags} preview={preview} onChange={tags => edit({ tags })} />
+          {!preview && draft.publication && (
+            <div className="mt-4"><PublicationStatus publication={draft.publication} /></div>
+          )}
         </header>
         {preview && <Separator className="mb-8" />}
         <div ref={body}>
@@ -106,14 +136,13 @@ export function WriterPage({ initial }: { initial: WriterDraft }) {
       {publishOpen && (
         <WriterPublishDialog draft={draft} onClose={() => setPublishOpen(false)}
           onPublish={async (slug, description) => {
-            edit({ slug, description })
+            if (draft.slug !== slug || draft.description !== description) edit({ slug, description })
             const saved = await save()
             if (!saved) {
               setPublishOpen(false)
-              return
+              return null
             }
-            const path = await publishDraft(saved)
-            window.location.assign(path)
+            return publishDraft(saved)
           }} />
       )}
     </div>
@@ -163,35 +192,67 @@ function WriterTags({ tags, preview, onChange }: {
 function WriterPublishDialog({ draft, onClose, onPublish }: {
   draft: WriterDraft
   onClose: () => void
-  onPublish: (slug: string, description: string) => Promise<void>
+  onPublish: (slug: string, description: string) => Promise<string | Publication | null>
 }) {
-  const publishedSlug = Array.from(localPublications).find(([, id]) => id === draft.id)?.[0]
+  const navigate = useAppNavigate()
+  const publishedSlug = draft.publication?.slug ?? Array.from(localPublications).find(([, id]) => id === draft.id)?.[0]
   const [slug, setSlug] = useState(publishedSlug ?? draft.slug)
   const [description, setDescription] = useState(() => draft.description || draft.markdown
     .trim().split(/\n\s*\n/)[0]!.replace(/^#+\s+/, "").replace(/[*`]/g, "").replace(/\\?\r?\n/g, " ").slice(0, 180))
+  const [result, setResult] = useState<Publication | null>(null)
   const [publishing, setPublishing] = useState(false)
-  const [error, setError] = useState("")
+  const [error, setError] = useState<ReturnType<typeof writerError> | null>(null)
+  const submitting = useRef(false)
   const valid = /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)
+
+  async function submit() {
+    if (!valid || submitting.current) return
+    submitting.current = true
+    setPublishing(true)
+    setError(null)
+    try {
+      const response = await onPublish(slug, description.trim())
+      if (!response) return
+      if (typeof response === "string") {
+        if (!localWriter || !/^\/posts\/[a-z0-9-]+\/$/.test(response)) throw new Error("발행 응답을 확인해 주세요.")
+        window.location.assign(response)
+      } else {
+        setResult(response)
+      }
+    } catch (reason) {
+      setError(writerError(reason, "글을 발행하지 못했습니다."))
+      submitting.current = false
+      setPublishing(false)
+    }
+  }
+
+  if (result) return (
+    <Dialog open onOpenChange={open => { if (!open) void navigate("/admin/") }}>
+      <DialogContent className="sm:max-w-[430px]">
+        <DialogHeader>
+          <DialogTitle>GitHub에 글을 공개했습니다</DialogTitle>
+          <DialogDescription className="wrap-anywhere">{draft.title}</DialogDescription>
+        </DialogHeader>
+        <PublicationStatus publication={result} />
+        <DialogFooter>
+          <Button asChild><AppLink to="/admin/">내 글로 돌아가기</AppLink></Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
 
   return (
     <Dialog open onOpenChange={open => { if (!open && !publishing) onClose() }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[430px]" showCloseButton={!publishing}>
         <DialogHeader>
-          <DialogTitle>로컬 발행</DialogTitle>
-          <DialogDescription>이 컴퓨터의 테스트 블로그에만 반영됩니다. GitHub에는 올라가지 않습니다.</DialogDescription>
+          <DialogTitle>{localWriter ? "로컬 발행" : "GitHub에 공개할까요?"}</DialogTitle>
+          <DialogDescription>
+            {localWriter
+              ? "이 컴퓨터의 테스트 블로그에만 반영됩니다. GitHub에는 올라가지 않습니다."
+              : "확인하면 원문이 GitHub에 즉시 공개됩니다. 검사를 통과하고 PR이 병합되면 블로그 배포가 시작됩니다."}
+          </DialogDescription>
         </DialogHeader>
-        <form className="grid min-w-0 gap-4" onSubmit={async event => {
-          event.preventDefault()
-          if (!valid || publishing) return
-          setPublishing(true)
-          setError("")
-          try {
-            await onPublish(slug, description.trim())
-          } catch (reason) {
-            setError(reason instanceof Error ? reason.message : "글을 발행하지 못했습니다.")
-            setPublishing(false)
-          }
-        }}>
+        <div className="grid min-w-0 gap-4">
           <strong className="wrap-anywhere">{draft.title}</strong>
           <label className="grid gap-1.5 text-sm font-medium">
             글 주소
@@ -207,12 +268,17 @@ function WriterPublishDialog({ draft, onClose, onPublish }: {
               className="w-full rounded-md border border-input bg-transparent px-3 py-2 font-normal shadow-xs focus-visible:ring-2 focus-visible:ring-ring"
               onChange={event => setDescription(event.target.value)} />
           </label>
-          {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+          {error && <div role="alert" className="space-y-2 text-sm">
+            <p className="text-destructive">{error.error}</p>
+            {error.needsLogin && <LoginLink />}
+          </div>}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={publishing} onClick={onClose}>취소</Button>
-            <Button type="submit" disabled={!valid || publishing}>{publishing ? "발행 중…" : "로컬에 발행"}</Button>
+            <Button type="button" onClick={() => void submit()} disabled={!valid || publishing}>
+              {publishing ? "발행 중…" : localWriter ? "로컬에 발행" : "GitHub에 공개"}
+            </Button>
           </DialogFooter>
-        </form>
+        </div>
       </DialogContent>
     </Dialog>
   )

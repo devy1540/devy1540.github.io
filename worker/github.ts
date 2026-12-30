@@ -1,0 +1,179 @@
+import { slugPattern, WriterError } from "../scripts/writer-data.ts"
+import type { Publication, WriterDraft } from "../src/types/writer.ts"
+
+export const repository = "devy1540/devy1540.github.io"
+export const ownerId = 50270201
+const pullPrefix = `https://github.com/${repository}/pull/`
+const encoder = new TextEncoder()
+
+interface Pull {
+  number: number
+  node_id: string
+  state: "open" | "closed"
+  merged_at: string | null
+  auto_merge: { merge_method: string } | null
+  head: { sha: string; ref: string; repo: { full_name: string } | null }
+  base: { ref: string }
+}
+
+interface Change {
+  filename: string
+  sha: string
+  status: string
+}
+
+async function digest(algorithm: string, text: string) {
+  const bytes = await crypto.subtle.digest(algorithm, encoder.encode(text))
+  return Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, "0")).join("")
+}
+
+function client(token: string) {
+  return async function github<T>(path: string, body?: object, nullableStatus?: number): Promise<T> {
+    const url = path === "/graphql" ? path : `/repos/${repository}${path}`
+    const response = await fetch("https://api.github.com" + url, {
+      method: body ? "POST" : "GET",
+      redirect: "error",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: "application/vnd.github+json",
+        "Content-Type": "application/json",
+        "User-Agent": "devy-blog-writer",
+      },
+      body: body && JSON.stringify(body),
+    }).catch(() => { throw new WriterError(502, "GitHub에 연결하지 못했습니다. 다시 시도해 주세요.") })
+    if (response.status === nullableStatus) return null as T
+    if (!response.ok) {
+      throw new WriterError(502, `GitHub 요청에 실패했습니다 (${response.status}). 권한과 발행 상태를 확인해 주세요.`)
+    }
+    return response.json().catch(() => { throw new WriterError(502, "GitHub 응답을 읽지 못했습니다.") }) as Promise<T>
+  }
+}
+
+const enableAutoMerge = `mutation EnableAutoMerge($input: EnablePullRequestAutoMergeInput!) {
+  enablePullRequestAutoMerge(input: $input) { pullRequest { merged autoMergeRequest { enabledAt } } }
+}`
+
+interface MergeResult {
+  data?: { enablePullRequestAutoMerge?: { pullRequest: { merged: boolean; autoMergeRequest: unknown } } }
+}
+
+export async function publishPost(token: string | ReturnType<typeof client>, draft: WriterDraft, raw: string): Promise<Publication> {
+  const { id, slug, revision, publication } = draft
+  if (!slugPattern.test(slug) || !Number.isSafeInteger(revision) || revision < 0) {
+    throw new WriterError(400, "글 주소와 초안 버전을 확인해 주세요.")
+  }
+  if (publication && publication.slug !== slug) throw new WriterError(409, "발행한 글의 주소는 변경할 수 없습니다.")
+
+  const api = typeof token === "string" ? client(token) : token
+  const path = `content/posts/ko/${slug}.md`
+  const branch = `writer/${await digest("SHA-256", id + ":" + revision)}`
+  // GitHub의 파일 SHA는 UTF-8 바이트 길이를 포함한 Git blob ID다.
+  const sha = await digest("SHA-1", `blob ${encoder.encode(raw).length}\0${raw}`)
+  const title = `docs(blog): ${slug} 글 ${publication ? "수정" : "발행"}`
+
+  function validatePull(pr: Pull, expectedRef?: string) {
+    if (pr.base.ref !== "main" || pr.head.repo?.full_name !== repository ||
+      (expectedRef && pr.head.ref !== expectedRef) || !/^writer\/[a-f0-9]{64}$/.test(pr.head.ref)) {
+      throw new WriterError(409, "발행 PR의 대상 저장소 또는 브랜치가 일치하지 않습니다.")
+    }
+  }
+
+  async function blob(ref: string) {
+    const file = await api<{ sha: string; type: string } | null>(`/contents/${path}?ref=${ref}`, undefined, 404)
+    if (file && (file.type !== "file" || !file.sha)) {
+      throw new WriterError(409, "글 주소에 일반 파일이 아닌 항목이 있습니다.")
+    }
+    return file
+  }
+  let expected = publication?.sha
+  const pulls = await api<Pull[]>(`/pulls?state=all&base=main&head=devy1540:${branch}`)
+  if (pulls.length > 1) throw new WriterError(409, "발행 PR이 여러 개입니다. GitHub에서 확인해 주세요.")
+  let pull: Pull | undefined = pulls[0]
+  if (pull) {
+    validatePull(pull, branch)
+    if (!pull.merged_at && pull.state === "closed") throw new WriterError(409, "발행 PR이 닫혔습니다. 초안을 다시 저장한 뒤 발행해 주세요.")
+  }
+
+  if (publication && !publication.merged && (!pull || publication.url !== pullPrefix + pull.number)) {
+    const number = publication.url.slice(pullPrefix.length)
+    if (!publication.url.startsWith(pullPrefix) || !/^[1-9]\d*$/.test(number)) throw new WriterError(409, "이전 발행 PR 주소가 잘못되었습니다.")
+    const previous = await api<Pull>(`/pulls/${number}`)
+    validatePull(previous)
+    if (!previous.merged_at && previous.state === "closed") {
+      // 취소된 PR은 발행 전의 부모 커밋을 기준으로 변경 충돌을 검사한다.
+      const head = await api<{ parents: { sha: string }[]; files: Change[] }>(`/commits/${previous.head.sha}`)
+      const [parent] = head.parents
+      const [file] = head.files
+      if (head.parents.length !== 1 || !parent || head.files.length !== 1 || file?.filename !== path ||
+        file.sha !== publication.sha || !["added", "modified"].includes(file.status)) {
+        throw new WriterError(409, "닫힌 PR의 원래 글을 확인하지 못했습니다. GitHub에서 확인해 주세요.")
+      }
+      expected = (await blob(parent.sha))?.sha
+    } else if (!previous.merged_at && publication.sha !== sha) {
+      throw new WriterError(409, "이전 발행 PR이 아직 열려 있습니다. 병합이 끝난 후 다시 발행해 주세요.")
+    } else if (publication.sha === sha) pull = previous
+  }
+  const main = await api<{ sha: string; commit: { tree: { sha: string } } }>("/commits/main")
+  const current = await blob(main.sha)
+  if (pull?.merged_at && current?.sha === sha) {
+    return { slug, sha, url: pullPrefix + pull.number, merged: true, autoMerge: false }
+  }
+  const resuming = pull && !pull.merged_at && publication?.url === pullPrefix + pull.number
+  if (resuming && publication.sha !== sha) throw new WriterError(409, "이전 발행 PR의 병합이 끝난 후 다시 발행해 주세요.")
+  if (!resuming && current?.sha !== expected) {
+    throw new WriterError(409, publication ? "GitHub에서 글이 변경되거나 삭제되어 덮어쓰지 않았습니다." : "이미 사용 중인 글 주소입니다.")
+  }
+  if (publication && !resuming && current?.sha === sha) {
+    if (sha !== publication.sha) throw new WriterError(409, "이미 반영된 내용과 같습니다.")
+    return { ...publication, merged: true }
+  }
+  if (pull?.merged_at) throw new WriterError(409, "이미 병합한 버전과 내용이 다릅니다. 초안을 다시 저장해 주세요.")
+
+  // 완성된 커밋에만 새 브랜치를 연결한다. 중단 후 재시도 시 기존 브랜치를 덮어쓰지 않는다.
+  async function createBranch() {
+    const ref = await api<{ object: { sha: string } } | null>(`/git/ref/heads/${branch}`, undefined, 404)
+    if (ref) return ref.object.sha
+    const tree = await api<{ sha: string }>("/git/trees", {
+      base_tree: main.commit.tree.sha,
+      tree: [{ path, mode: "100644", type: "blob", content: raw }],
+    })
+    const commit = await api<{ sha: string }>("/git/commits", {
+      message: title, tree: tree.sha, parents: [main.sha],
+    })
+    await api("/git/refs", { ref: "refs/heads/" + branch, sha: commit.sha })
+    return commit.sha
+  }
+
+  const head = pull?.head.sha ?? await createBranch()
+  const diff = await api<{ ahead_by: number; merge_base_commit: { sha: string }; files: Change[] }>(
+    `/compare/${main.sha}...${head}`,
+  )
+  const file = diff.files[0]
+  if (diff.ahead_by !== 1 || diff.files.length !== 1 || file?.filename !== path || file.sha !== sha ||
+    file.status !== (current ? "modified" : "added")) {
+    throw new WriterError(409, "발행 브랜치의 변경 내용이 초안과 다릅니다. GitHub에서 확인해 주세요.")
+  }
+  if (diff.merge_base_commit.sha !== main.sha && current?.sha !== (await blob(diff.merge_base_commit.sha))?.sha) {
+    throw new WriterError(409, "발행 요청 후 GitHub에서 글이 변경되었습니다. GitHub에서 확인해 주세요.")
+  }
+  if (!pull) {
+    pull = await api<Pull>("/pulls", {
+      head: branch, base: "main", title,
+      body: `## 목적\n블로그 글을 반영합니다.\n\n## 내용(의도 포함)\n\`${path}\` 파일에 발행할 글을 저장합니다.\n\n## 성공기준\n- 글 파일 하나만 변경됩니다.\n- 필수 ci 검사를 통과합니다.`,
+    })
+    validatePull(pull, branch)
+    if (pull.head.sha !== head) throw new WriterError(409, "발행 도중 브랜치가 변경되었습니다. GitHub에서 확인해 주세요.")
+  }
+  const result = { slug, sha, url: pullPrefix + pull.number, merged: !!pull.merged_at, autoMerge: !!pull.auto_merge }
+  if (result.merged || result.autoMerge) return result
+  try {
+    const response = await api<MergeResult>("/graphql", {
+      query: enableAutoMerge,
+      variables: { input: { pullRequestId: pull.node_id, expectedHeadOid: head, mergeMethod: "SQUASH", commitHeadline: title } },
+    })
+    const status = response.data?.enablePullRequestAutoMerge?.pullRequest
+    return { ...result, merged: !!status?.merged, autoMerge: !!status?.autoMergeRequest }
+  } catch {
+    return result
+  }
+}

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAppNavigate } from "@/hooks/useAppNavigate"
 import { useMetaTags } from "@/hooks/useMetaTags"
-import { listDrafts, localPublications, type WriterDraft } from "@/lib/admin/writer"
+import { githubCliWriter, listDrafts, localWriter, localPublications, type WriterDraft } from "@/lib/admin/writer"
 import { WriterPage } from "./WriterPage"
 
 function useDrafts() {
@@ -29,7 +29,7 @@ function AccessStatus({ error }: { error?: string }) {
     {error ? <>
       <h1 className="mb-3 text-xl font-bold">글쓰기 권한을 확인해 주세요</h1>
       <p role="alert">{error}</p>
-      <p className="mt-3 text-sm text-muted-foreground">이 Mac의 <code>~/.local/share/devy-writer/login.txt</code>에 있는 일회용 주소를 열어 주세요.</p>
+      <p className="mt-3 text-sm text-muted-foreground">{localWriter ? "이 Mac의 ~/.local/share/devy-writer/login.txt에 있는 일회용 주소를 열어 주세요." : "다시 로그인한 후 시도해 주세요."}</p>
     </> : <p role="status">초안을 불러오는 중…</p>}
   </PageContainer>
 }
@@ -62,7 +62,7 @@ function OpenDraft({ id }: { id: string }) {
 }
 
 export function DraftList() {
-  useMetaTags({ title: "로컬 글 관리", noindex: true })
+  useMetaTags({ title: "내 글", noindex: true })
   const drafts = useDrafts()
   if (!Array.isArray(drafts)) return <AccessStatus error={drafts} />
   const published = new Map(Array.from(localPublications, ([slug, id]) => [id, slug]))
@@ -71,16 +71,20 @@ export function DraftList() {
       <h1 className="text-2xl font-bold tracking-tight">내 글</h1>
       <Button asChild size="sm"><AppLink to="/admin/write/"><PenLine />새 글 쓰기</AppLink></Button>
     </div>
-    <p className="mt-2 mb-6 text-sm text-muted-foreground">이 컴퓨터에 저장한 글입니다. 로컬 발행본은 GitHub에 올라가지 않습니다.</p>
+    <p className="mt-2 mb-6 text-sm text-muted-foreground">
+      {localWriter ? "이 컴퓨터에 저장한 글입니다. 로컬 발행본은 GitHub에 올라가지 않습니다."
+        : githubCliWriter ? "초안은 이 Mac에 저장됩니다. 발행하면 GitHub에 원문이 공개됩니다."
+        : "초안은 본인만 볼 수 있습니다. 발행을 요청하면 GitHub에 원문이 공개됩니다."}
+    </p>
     <ul className="divide-y border-y">
-      {drafts.sort((a, b) => b.date.localeCompare(a.date)).map(draft => {
+      {[...drafts].sort((a, b) => b.date.localeCompare(a.date)).map(draft => {
         const slug = published.get(draft.id)
         return <li key={draft.id} className="flex items-center justify-between gap-3 py-4">
           <AppLink className="min-w-0 hover:underline" to={`/admin/write/?id=${draft.id}`}>
             <div className="truncate font-medium">{draft.title || "제목 없는 글"}</div>
             <time className="text-sm text-muted-foreground">{draft.date}</time>
           </AppLink>
-          {slug ? <Button asChild variant="outline" size="sm"><AppLink to={`/posts/${slug}/`}>발행본 보기</AppLink></Button>
+          {draft.publication ? <Button asChild variant="outline" size="sm"><a href={draft.publication.url} target="_blank" rel="noopener noreferrer">발행 PR 보기</a></Button> : slug ? <Button asChild variant="outline" size="sm"><AppLink to={`/posts/${slug}/`}>발행본 보기</AppLink></Button>
             : <Badge variant="secondary">비공개 초안</Badge>}
         </li>
       })}

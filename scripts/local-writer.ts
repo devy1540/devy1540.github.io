@@ -1,38 +1,14 @@
 import { randomUUID } from "node:crypto"
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs"
 import type { IncomingMessage } from "node:http"
 import { homedir } from "node:os"
 import { join, resolve, sep } from "node:path"
 import { isDeepStrictEqual } from "node:util"
 import type { Plugin } from "vite"
 import type { LocalPost, WriterDraft } from "../src/types/writer"
-import { assertValidPostDates } from "../src/lib/post-dates.ts"
-
-const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/
-const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
-const today = () => new Date().toISOString().slice(0, 10)
-
-class WriterError extends Error {
-  constructor(readonly status: number, message: string) { super(message) }
-}
-
-function validDraft(value: unknown): value is WriterDraft {
-  if (!value || typeof value !== "object") return false
-  const d = value as Record<string, unknown>
-  const line = (v: unknown, length: number) =>
-    typeof v === "string" && v.length <= length && !/[\r\n\0]/.test(v)
-  if (!(typeof d.id === "string" && uuid.test(d.id)
-    && typeof d.revision === "number" && Number.isSafeInteger(d.revision) && d.revision >= 0
-    && line(d.title, 200) && line(d.slug, 100)
-    && typeof d.description === "string" && d.description.length <= 500
-    && typeof d.markdown === "string" && d.markdown.length <= 1_000_000
-    && Array.isArray(d.tags) && d.tags.length <= 30 && d.tags.every(t => line(t, 40))
-    && new Set(d.tags).size === d.tags.length && typeof d.date === "string")) return false
-  try {
-    assertValidPostDates({ date: d.date, updated: today() })
-    return true
-  } catch { return false }
-}
+import { uuid, slugPattern, WriterError, validDraft, renderPost } from "./writer-data.ts"
+import { checkCliOwner, githubCli } from "./github-cli.ts"
+import { publishPost } from "../worker/github.ts"
 
 async function readDraft(req: IncomingMessage) {
   let text = ""
@@ -46,27 +22,16 @@ async function readDraft(req: IncomingMessage) {
   return draft
 }
 
-function renderPost(d: WriterDraft) {
-  return [
-    "---",
-    `title: ${JSON.stringify(d.title.trim())}`,
-    `date: "${d.date}"`,
-    `updated: "${today()}"`,
-    `description: ${JSON.stringify(d.description.replace(/[\r\n]+/g, " ").trim())}`,
-    `tags: ${JSON.stringify(d.tags)}`,
-    `localDraft: "${d.id}"`,
-    "---", "", d.markdown, "",
-  ].join("\n")
-}
-
 function replaceFile(path: string, text: string) {
   const tmp = path + "." + randomUUID()
   writeFileSync(tmp, text, { flag: "wx", mode: 0o600 })
   renameSync(tmp, path)
 }
 
-function openStore(root: string) {
-  const dir = resolve(process.env.DEVY_WRITER_DIR || join(homedir(), ".local/share/devy-writer"))
+function openStore(root: string, github: boolean) {
+  const folder = github ? "devy-github-writer" : "devy-writer"
+  const dir = resolve(process.env.DEVY_WRITER_DIR || join(homedir(), ".local/share", folder))
+  const publishing = new Set<string>()
   if (dir === root || dir.startsWith(root + sep)) throw new Error("초안 폴더는 저장소 밖에 두세요.")
   const drafts = join(dir, "drafts")
   const posts = join(dir, "posts")
@@ -90,9 +55,12 @@ function openStore(root: string) {
     dir,
     published,
     list: () => readdirSync(drafts).filter(name => name.endsWith(".json") && uuid.test(name.slice(0, -5))).map(name => read(name.slice(0, -5))),
-    write(d: WriterDraft, publish: boolean) {
+    async write(d: WriterDraft, publish: boolean) {
+      if (publishing.has(d.id)) throw new WriterError(409, "이미 발행 중인 글입니다.")
       const path = join(drafts, d.id + ".json")
       const current = existsSync(path) ? read(d.id) : null
+      delete d.publication
+      if (current?.publication) d.publication = current.publication
       if ((current?.revision ?? 0) !== d.revision) throw new WriterError(409, "다른 탭에서 수정한 글입니다. 사본으로 저장해 주세요.")
       if (!publish) {
         const revision = d.revision + 1
@@ -101,13 +69,24 @@ function openStore(root: string) {
       }
       if (!current || !isDeepStrictEqual(current, d)) throw new WriterError(409, "발행 전에 초안을 저장해 주세요.")
       if (!slugPattern.test(d.slug) || !d.title.trim() || !d.markdown.trim()) throw new WriterError(400, "제목, 본문, 글 주소를 확인해 주세요.")
+      if (github) {
+        publishing.add(d.id)
+        try {
+          const updated = statSync(path).mtime.toISOString().slice(0, 10)
+          const result = await publishPost(githubCli, current, renderPost(current, false, updated))
+          replaceFile(path, JSON.stringify({ ...current, publication: result }))
+          return result
+        } finally {
+          publishing.delete(d.id)
+        }
+      }
       const slug = d.slug
       const local = published()
       if (existsSync(join(root, "content/posts/ko", slug + ".md")) || local.some(p => p.slug === slug && p.id !== d.id)) {
         throw new WriterError(409, "이미 사용 중인 글 주소입니다.")
       }
       if (local.some(p => p.id === d.id && p.slug !== slug)) throw new WriterError(409, "이미 발행한 글의 주소는 변경할 수 없습니다.")
-      replaceFile(join(posts, slug + ".md"), renderPost(d))
+      replaceFile(join(posts, slug + ".md"), renderPost(d, true))
       return `/posts/${slug}/`
     },
   }
@@ -116,16 +95,17 @@ function openStore(root: string) {
 export function localWriterPlugin(): Plugin {
   return {
     name: "local-writer",
-    apply: (_, env) => env.command === "serve" && env.mode === "writer" && !env.isPreview,
+    apply: (_, env) => env.command === "serve" && ["writer", "github"].includes(env.mode) && !env.isPreview,
     transformIndexHtml(html) {
       return html.replace(/<script async src="https:\/\/pagead2[^>]+><\/script>/, "")
     },
     configureServer(server) {
       const { host, port, strictPort } = server.config.server
       if (host !== "127.0.0.1" || !port || !strictPort) throw new Error("pnpm dev:writer 로 실행하세요.")
-      const store = openStore(server.config.root)
+      const github = server.config.mode === "github"
+      const store = openStore(server.config.root, github)
       const origin = `http://127.0.0.1:${port}`
-      const cookie = `devy_writer_${port}=${randomUUID()}`
+      let cookie = `devy_writer_${port}=${randomUUID()}`
       let key = process.env.DEVY_WRITER_KEY || randomUUID()
       function showLogin() {
         const file = join(store.dir, "login.txt")
@@ -143,17 +123,30 @@ export function localWriterPlugin(): Plugin {
           if (req.method === "GET" && req.url === "/login/" + key) {
             key = randomUUID()
             showLogin()
+            if (github) await checkCliOwner()
             res.writeHead(303, { Location: "/admin/write/", "Set-Cookie": cookie + "; HttpOnly; SameSite=Strict; Path=/__writer/" })
             res.end()
             return
           }
-          if (!req.headers.cookie?.split(/;\s*/).includes(cookie)) throw new WriterError(401, "글쓰기 전용 주소로 접속해 주세요.")
+          const signedIn = req.headers.cookie?.split(/;\s*/).includes(cookie)
+          if (github && req.method === "GET" && req.url === "/session") {
+            if (signedIn) await checkCliOwner()
+            res.end(JSON.stringify({ authenticated: !!signedIn }))
+            return
+          }
+          if (!signedIn) throw new WriterError(401, "글쓰기 전용 주소로 접속해 주세요.")
+          if (github && req.method === "POST" && req.url === "/logout" && req.headers.origin === origin) {
+            cookie = `devy_writer_${port}=${randomUUID()}`
+            res.end("{}")
+            return
+          }
+          if (github) await checkCliOwner()
           if (req.method === "GET" && req.url === "/drafts") res.end(JSON.stringify(store.list()))
           else if (req.method === "GET" && req.url === "/posts") res.end(JSON.stringify(store.published()))
           else if (req.method === "POST" && (req.url === "/save" || req.url === "/publish")) {
             if (req.headers.origin !== origin || req.headers["content-type"] !== "application/json") throw new WriterError(403, "잘못된 요청입니다.")
             const draft = await readDraft(req)
-            res.end(JSON.stringify(store.write(draft, req.url === "/publish")))
+            res.end(JSON.stringify(await store.write(draft, req.url === "/publish")))
           } else throw new WriterError(404, "요청한 경로가 없습니다.")
         } catch (error) {
           res.statusCode = error instanceof WriterError ? error.status : error instanceof SyntaxError ? 400 : 500

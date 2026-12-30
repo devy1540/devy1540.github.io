@@ -7,6 +7,15 @@ export interface WriterDraft {
   markdown: string
   slug: string
   description: string
+  publication?: Publication
+}
+
+export interface Publication {
+  slug: string
+  url: string
+  merged: boolean
+  autoMerge: boolean
+  sha: string
 }
 
 export interface LocalPost {

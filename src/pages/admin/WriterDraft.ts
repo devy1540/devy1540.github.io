@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { useBeforeUnload, useBlocker } from "react-router-dom"
 import { useAppNavigate } from "@/hooks/useAppNavigate"
-import { saveDraft, type WriterDraft } from "@/lib/admin/writer"
+import { localWriter, saveDraft, WriterRequestError, type WriterDraft } from "@/lib/admin/writer"
 
 type Edits = Partial<Pick<WriterDraft, "title" | "tags" | "markdown" | "slug" | "description">>
-type SaveState = "new" | "dirty" | "saving" | "saved" | "copying" | { error: string }
+type SaveState = "new" | "dirty" | "saving" | "saved" | "copying" | ReturnType<typeof writerError>
+
+export function writerError(reason: unknown, fallback: string) {
+  const needsLogin = !localWriter && reason instanceof WriterRequestError && reason.status === 401
+  return {
+    needsLogin,
+    error: needsLogin ? "로그인이 만료됐습니다. 새 탭에서 로그인한 뒤 이 화면에서 다시 시도해 주세요."
+      : reason instanceof Error ? reason.message : fallback,
+  }
+}
 
 export function useWriterDraft(initial: WriterDraft) {
   const navigate = useAppNavigate()
@@ -38,7 +47,7 @@ export function useWriterDraft(initial: WriterDraft) {
         setStatus("saved")
         return saved.current
       } catch (error) {
-        setStatus({ error: error instanceof Error ? error.message : "초안을 저장하지 못했습니다." })
+        setStatus(writerError(error, "초안을 저장하지 못했습니다."))
         return null
       }
     }
@@ -82,14 +91,14 @@ export function useWriterDraft(initial: WriterDraft) {
   }, [blocker, save, status])
 
   async function saveCopy() {
-    const copy = { ...latest.current, id: crypto.randomUUID(), slug: "", revision: 0 }
+    const copy = { ...latest.current, id: crypto.randomUUID(), slug: "", revision: 0, publication: undefined }
     setStatus("copying")
     try {
       await saveDraft(copy)
       saved.current = latest.current
       await navigate(`/admin/write/?id=${copy.id}`, { replace: true })
     } catch (error) {
-      setStatus({ error: error instanceof Error ? error.message : "사본을 저장하지 못했습니다." })
+      setStatus(writerError(error, "사본을 저장하지 못했습니다."))
     }
   }
 
