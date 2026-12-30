@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react"
+import { lazy, useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { PenLine, Settings } from "lucide-react"
 import { AppLink } from "@/components/AppLink"
@@ -6,13 +6,14 @@ import { PageContainer } from "@/components/PageContainer"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useAppNavigate } from "@/hooks/useAppNavigate"
-import { useMetaTags } from "@/hooks/useMetaTags"
 import { editArticle, editPath, githubCliWriter, listDrafts, localWriter, localPublications, type WriterDraft } from "@/lib/admin/writer"
 import { getAllPosts } from "@/lib/posts"
 import { postPath } from "@/lib/i18n-routing"
 import { Input } from "@/components/ui/input"
+import { Skeleton } from "@/components/ui/skeleton"
 import { DeleteButton } from "@/components/editor/DeleteButton"
-import { WriterPage } from "./WriterPage"
+
+const WriterPage = lazy(() => import("./WriterPage").then(m => ({ default: m.WriterPage })))
 
 function useDrafts() {
   const [data, setData] = useState<WriterDraft[] | string>()
@@ -92,12 +93,8 @@ function OpenDraft({ id }: { id: string }) {
 }
 
 export function DraftList() {
-  useMetaTags({ title: "내 글", noindex: true })
   const data = useDrafts()
-  const [removed, setRemoved] = useState<string[]>([])
-  if (!Array.isArray(data)) return <AccessStatus error={data} />
-  const drafts = data.filter(draft => !removed.includes(draft.id))
-  const published = new Map(Array.from(localPublications, ([path, id]) => [id, path]))
+  if (typeof data === "string") return <AccessStatus error={data} />
   return <PageContainer variant="article">
     <div className="flex flex-wrap items-center gap-2">
       <h1 className="mr-auto text-2xl font-bold tracking-tight">내 글</h1>
@@ -110,6 +107,29 @@ export function DraftList() {
         : "초안은 본인만 볼 수 있습니다. 발행을 요청하면 GitHub에 원문이 공개됩니다."}
     </p>
     <h2 className="mb-3 text-lg font-semibold">저장한 초안</h2>
+    {data === undefined ? <DraftSkeleton /> : <SavedDrafts data={data} />}
+    <PublishedArticles />
+  </PageContainer>
+}
+
+function DraftSkeleton() {
+  return <div role="status" aria-label="초안을 불러오는 중" className="border-y">
+    <div aria-hidden="true" className="flex h-20 items-center gap-3">
+      <div className="min-w-0 flex-1 space-y-2">
+        <Skeleton className="h-4 w-3/4 max-w-72 motion-reduce:animate-none" />
+        <Skeleton className="h-3 w-20 motion-reduce:animate-none" />
+      </div>
+      <Skeleton className="h-6 w-20 motion-reduce:animate-none" />
+      <Skeleton className="h-8 w-8 motion-reduce:animate-none sm:w-20" />
+    </div>
+  </div>
+}
+
+function SavedDrafts({ data }: { data: WriterDraft[] }) {
+  const [removed, setRemoved] = useState<string[]>([])
+  const drafts = data.filter(draft => !removed.includes(draft.id))
+  const published = new Map(Array.from(localPublications, ([path, id]) => [id, path]))
+  return <>
     {removed.length > 0 && <p role="status" className="mb-3 text-sm text-muted-foreground">비공개 초안을 삭제했습니다.</p>}
     <ul className="divide-y border-y">
       {[...drafts].sort((a, b) => b.date.localeCompare(a.date)).map(draft => {
@@ -128,9 +148,8 @@ export function DraftList() {
         </li>
       })}
     </ul>
-    {!drafts.length && <p className="py-6 text-center text-muted-foreground">아직 저장한 글이 없습니다.</p>}
-    <PublishedArticles />
-  </PageContainer>
+    {!drafts.length && <p className="py-7 text-center text-muted-foreground">아직 저장한 글이 없습니다.</p>}
+  </>
 }
 
 function PublishedArticles() {
