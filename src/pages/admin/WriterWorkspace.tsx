@@ -101,8 +101,8 @@ export function DraftList() {
   return <PageContainer variant="article">
     <div className="flex flex-wrap items-center gap-2">
       <h1 className="mr-auto text-2xl font-bold tracking-tight">내 글</h1>
-      <Button asChild variant="outline" size="sm"><AppLink to="/admin/?view=settings"><Settings />블로그 설정</AppLink></Button>
       <Button asChild size="sm"><AppLink to="/admin/write/"><PenLine />새 글 쓰기</AppLink></Button>
+      <Button asChild variant="outline" size="sm"><AppLink to="/admin/?view=settings"><Settings />블로그 설정</AppLink></Button>
     </div>
     <p className="mt-2 mb-6 text-sm text-muted-foreground">
       {localWriter ? "이 컴퓨터에 저장한 글입니다. 로컬 발행본은 GitHub에 올라가지 않습니다."

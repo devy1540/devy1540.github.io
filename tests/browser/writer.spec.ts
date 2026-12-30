@@ -24,6 +24,8 @@ test("관리자 진입 시 본문 테두리 없이 키보드 포커스를 이어
   await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeVisible()
   await page.keyboard.press("Tab")
   await expect(page.getByRole("link", { name: "새 글 쓰기" })).toBeFocused()
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("link", { name: "블로그 설정" })).toBeFocused()
 })
 
 test("관리자는 GitHub 연결 후에만 초안을 열고 공개를 확인한 뒤 발행한다", async ({ page, baseURL }) => {
